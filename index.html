@@ -418,7 +418,13 @@ const run=(fn,...a)=>new Promise((ok,bad)=>{
   if(MODE==="demo"){setTimeout(()=>{try{ok(FAKE[fn](...JSON.parse(JSON.stringify(a))))}catch(e){bad(e)}},120);return}
   if(MODE==="gas"){google.script.run.withSuccessHandler(done).withFailureHandler(bad).api(fn,a,KEY);return}
   fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({fn,args:a,key:KEY})})
-    .then(r=>r.json()).then(done).catch(()=>bad(new Error("Không kết nối được Apps Script. Kiểm tra link /exec và quyền truy cập Anyone.")))});
+    .then(r=>r.text(),()=>{throw new Error("NET")})
+    .then(t=>{let j;try{j=JSON.parse(t)}catch(e){
+        if(/doPost/i.test(t))throw new Error("Apps Script đang chạy bản code cũ (chưa có doPost). Dán Code.gs mới, Save, rồi Deploy > Manage deployments > ✏️ > New version > Deploy.");
+        if(/accounts\.google|ServiceLogin|signin/i.test(t))throw new Error("Link đang yêu cầu đăng nhập Google. Sửa Deploy: Who has access phải là Anyone (không phải Anyone with Google account).");
+        throw new Error("Apps Script trả về trang lỗi thay vì dữ liệu. Kiểm tra đã Save code và Deploy bản mới.")}
+      done(j)})
+    .catch(e=>bad(e.message==="NET"?new Error("Không mở được link Apps Script. Thường do: (1) Who has access chưa phải Anyone, (2) chưa Deploy bản mới sau khi dán code, (3) dán nhầm link /dev thay vì /exec."):e))});
 const errMsg=e=>(e&&e.message)?e.message.replace(/^Error:\s*/,"").replace(/^SAI_MA:\s*/,""):String(e||"lỗi");
 const isKeyErr=e=>/SAI_MA|Sai mã bí mật/.test((e&&e.message)||String(e));
 
@@ -843,7 +849,7 @@ function openConn(msg,v){const web=!HAS_GAS;v=v||{url:API_URL,key:KEY};
     <div class="row2">${web?`<button class="btn" type="button" id="cDemo">Xem thử với dữ liệu mẫu</button>`:""}${KEY&&MODE!=="demo"?`<button class="btn danger" type="button" id="cOff">Ngắt kết nối</button>`:""}<button class="btn pri" type="submit">Kết nối</button></div>
     ${web?`<ol><li>Chưa có Google Sheet? Làm theo hướng dẫn cài đặt trong README của dự án (khoảng 10 phút).</li><li>Ứng dụng web phải triển khai với quyền <b>Anyone</b>. Không có mã bí mật thì không ai đọc được dữ liệu.</li></ol>`:""}
   </form>`,"narrow");
-  $("connF").onsubmit=async e=>{e.preventDefault();const u=web?$("cUrl").value.trim():"",k=$("cKey").value.trim();
+  $("connF").onsubmit=async e=>{e.preventDefault();const u=web?$("cUrl").value.trim().replace(/\/macros\/u\/\d+\/s\//,"/macros/s/").replace(/\/dev(\?.*)?$/,"/exec").replace(/\/exec\?.*$/,"/exec"):"",k=$("cKey").value.trim();
     if(web&&!/^https:\/\/script\.google(usercontent)?\.com\//.test(u)){openConn("Link chưa đúng. Link phải bắt đầu bằng https://script.google.com/macros/s/ và kết thúc bằng /exec.",{url:u,key:k});return}
     if(!k){openConn("Chưa nhập mã bí mật.",{url:u,key:k});return}
     const old=[MODE,API_URL,KEY];if(web){API_URL=u;MODE="web"}KEY=k;
