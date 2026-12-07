@@ -41,6 +41,7 @@ const TOP_DEFAULT = [
 ];
 
 function doGet() {
+  try { ensureSetup_(); } catch (e) {} // mở link /exec là tự tạo tab, cột và mã bí mật còn thiếu
   return HtmlService.createHtmlOutputFromFile('Index')
     .setTitle('Quầy gọi món')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
