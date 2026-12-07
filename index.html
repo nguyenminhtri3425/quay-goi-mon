@@ -89,6 +89,12 @@ select{font-size:14px;padding:8px 10px;border:1.5px solid var(--line);border-rad
 .btn.danger{color:#b5332e;border-color:color-mix(in srgb,#b5332e 40%,var(--line))}
 .btn:disabled{opacity:.5;cursor:not-allowed}
 </style>
+<style>
+.demo-bar{max-width:1680px;margin:14px auto 0;padding:0 max(2vw,16px)}
+.demo-bar div{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-radius:14px;border:1.5px dashed var(--wine);background:color-mix(in srgb,var(--orange) 12%,var(--card))}
+.demo-bar b{color:var(--wine)}
+</style>
+<div class="demo-bar" id="demoBar" hidden><div><span><b>Đang xem thử với dữ liệu mẫu.</b> Muốn dùng cho quán của bạn: bấm kết nối, dán link Apps Script (/exec) và mã bí mật ở tab CaiDat.</span><button class="btn pri" type="button" id="demoConn">Kết nối Google Sheet</button></div></div>
 <main class="pos">
 
   <div class="side">
@@ -847,10 +853,12 @@ function openConn(msg,v){const web=!HAS_GAS;v=v||{url:API_URL,key:KEY};
   const off=$("cOff");if(off)off.onclick=()=>{store.set("qgm_key","");store.set("qgm_api","");KEY="";API_URL="";closeModal();MODE=HAS_GAS?"gas":"demo";location.reload()};
   store.set("qgm_seen","1")}
 $("btnConn").onclick=()=>openConn();
+$("demoConn").onclick=()=>openConn();
 
 function applyInit(d){MENU=d.menu||[];byId={};MENU.forEach(m=>byId[m.id]=m);TOPS=d.toppings||[];topById={};TOPS.forEach(t=>topById[t.id]=t);SET=Object.assign(SET,d.settings||{});
   cur=null;sdt="";cart=[];brand();renderOrder();renderCard();renderRecent(d.recent);
-  $("mode").textContent=MODE==="demo"?"Xem thử · dữ liệu mẫu":"Đã nối Google Sheet"}
+  $("mode").textContent=MODE==="demo"?"Kết nối Google Sheet":"Đã nối Google Sheet";
+  $("demoBar").hidden=MODE!=="demo"}
 function boot(){
   if(MODE==="gas"&&!KEY){$("mode").textContent="Cần mã bí mật";openConn();return}
   run("getInit").then(applyInit).catch(e=>{const m=errMsg(e);$("mode").textContent="Chưa kết nối";
