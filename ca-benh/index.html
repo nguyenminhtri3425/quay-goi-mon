@@ -148,6 +148,7 @@ summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--mute);min-heig
   <div class="wrap brand">
     <b>Ca bệnh an toàn</b>
     <span id="hdCode" class="code" hidden></span>
+    <button id="sync" type="button" hidden></button>
     <button id="toHome" type="button">Danh sách ca</button>
   </div>
 </header>
@@ -167,6 +168,7 @@ summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--mute);min-heig
   <div id="storeWarn" class="warnbox" hidden>Trình duyệt này không cho lưu dữ liệu. Ca chỉ tồn tại tới khi đóng trang.</div>
   <h2>Các ca trên máy này</h2>
   <div id="caseList"></div>
+  <div id="remoteList"></div>
   <h2>Ghi chú phiên bản 0.1</h2>
   <ul class="notes">
     <li>Bản này nhận ảnh JPG/PNG (ảnh chụp hoặc ảnh xuất từ PACS). Ảnh DICOM (.dcm) sẽ được hỗ trợ ở phiên bản sau, kèm xóa tag định danh theo chuẩn DICOM PS3.15.</li>
@@ -358,8 +360,8 @@ function del(st,id){mem[st].delete(id);if(!idb)return;try{idb.transaction(st,'re
 function all(st){return new Promise(res=>{if(!idb)return res([]);try{const r=idb.transaction(st).objectStore(st).getAll();r.onsuccess=()=>res(r.result||[]);r.onerror=()=>res([])}catch(e){res([])}})}
 
 let cur=null,view='home';
-const save=()=>{if(cur){cur.updatedAt=Date.now();put('cases',cur)}};
-const log=(c,m)=>{c.log.push({t:Date.now(),m})};
+const save=()=>{if(cur){cur.updatedAt=Date.now();put('cases',cur);if(cur.cloud&&cloud.ok)pushCase(cur)}};
+const log=(c,m,srv)=>{c.log.push(srv?{t:Date.now(),m,s:1}:{t:Date.now(),m})};
 
 /* ---------- capabilities (resolve later, may be null) ---------- */
 const cap=name=>{try{return window.claude?.use?Promise.race([window.claude.use(name),new Promise(r=>setTimeout(()=>r(null),6000))]).catch(()=>null):Promise.resolve(null)}catch(e){return Promise.resolve(null)}};
@@ -367,13 +369,33 @@ let dlP=null,smP=null;
 const getDl=()=>dlP||(dlP=cap('downloads'));
 const getSm=()=>smP||(smP=cap('sample'));
 
+/* ---------- Google Sheet (when served by Apps Script) ---------- */
+const GS=(typeof google!=='undefined'&&google.script&&google.script.run)?google.script:null;
+const cloud={on:!!GS,ok:false,info:null};
+const gcall=(action,p)=>new Promise((res,rej)=>{if(!GS)return rej(new Error('Không chạy trên Apps Script'));GS.run.withSuccessHandler(res).withFailureHandler(e=>rej(e&&e.message?e:new Error(String(e)))).api(LS.get('cba.token',''),action,p||{})});
+let qChain=Promise.resolve(),qPending=0,qFail=false;
+function setSync(){const b=$('#sync');if(!cloud.on){b.hidden=true;return}b.hidden=false;b.textContent=!cloud.ok?'Chưa nối Sheet':qPending?'Đang lưu…':qFail?'Lỗi lưu · thử lại':'Đã lưu Sheet'}
+function enqueue(fn){qPending++;setSync();qChain=qChain.then(fn).then(()=>{qFail=false},e=>{qFail=true;toast('Chưa lưu được lên Sheet: '+(e&&e.message||e))}).finally(()=>{qPending--;setSync()});return qChain}
+function pushImage(c,i){if(i.pushing)return;i.pushing=1;const old=i.replace||'';enqueue(()=>gcall('uploadImage',{code:c.code,type:i.type,label:i.label,rects:i.rects,data:i.data,replaceFileId:old,who:c.doctor}).then(r=>{i.fileId=r.fileId;delete i.replace;delete i.pushing;put('cases',c)},e=>{delete i.pushing;throw e}))}
+function pushImages(c){if(c.cloud&&cloud.ok)for(const i of c.images)if(!i.fileId)pushImage(c,i)}
+let pushT;function pushCase(c){clearTimeout(pushT);pushT=setTimeout(()=>{const n=c.log.length;const logs=c.log.slice(c.logSent||0).filter(l=>!l.s);enqueue(()=>gcall('saveCase',{code:c.code,who:c.doctor,logs,c:{status:statusOf(c),specialty:c.specialty,doctor:c.doctor,...c.summary,review:c.review,posted:c.posted,takedownAt:c.takedownAt}}).then(()=>{c.logSent=n;put('cases',c)}))},800)}
+function resync(c){if(!c||!c.cloud||!cloud.ok)return;const k=mem.consents.get(c.id);if(c.scope&&!c.consentSynced&&k)enqueue(()=>gcall('saveConsent',{code:c.code,consent:k}).then(()=>{c.consentSynced=true;put('cases',c)}));pushImages(c);pushCase(c)}
+async function connect(force){let tok=LS.get('cba.token','');
+ for(;;){if(!tok||force){const ok=await dialog(`<h2 style="margin-top:0">Kết nối Google Sheet</h2><p class="note">Mở Sheet › menu Ca bệnh an toàn › Xem mã bí mật, rồi nhập mã ở đây. Chỉ cần nhập một lần trên mỗi máy.</p><label class="f" for="tok">Mã bí mật</label><input type="text" id="tok" autocomplete="off" value="${esc(tok)}">`,[['Chỉ lưu trên máy này',false],['Kết nối',true,'pri']]);if(!ok){cloud.ok=false;setSync();return}tok=$('#tok').value.trim();LS.set('cba.token',tok)}
+  try{cloud.info=await gcall('ping');cloud.ok=true;setSync();if(view==='home')rHome();else if(view===1)r1();toast('Đã kết nối Google Sheet');return}
+  catch(e){force=true;toast(/bí mật/i.test(e.message)?'Sai mã bí mật':'Không kết nối được: '+e.message)}}}
+let remoteSeq=0;
+async function loadRemote(){const box=$('#remoteList');if(!cloud.ok){box.innerHTML='';return}const my=++remoteSeq;let list=[];try{list=await gcall('listCases')}catch(e){return}if(my!==remoteSeq||view!=='home')return;
+ const have=new Set([...mem.cases.values()].map(c=>c.code));const rest=list.filter(r=>!have.has(r.code)).sort((a,b)=>b.createdAt-a.createdAt);
+ box.innerHTML=rest.length?'<h2>Trên Google Sheet, chưa có trên máy này</h2>'+rest.map(r=>`<article class="case"><div class="hd"><b>${esc(r.code)}</b><span class="tag">${esc(r.withdrawn?'Đã rút đồng ý':r.status||'')}</span></div><div class="sub">${esc(r.specialty)} · ${esc(r.doctor)}${r.createdAt?' · tạo '+fmtD(r.createdAt):''}${r.posted?' · đã đăng: '+esc(r.posted):''}</div>${r.needTakedown?`<div class="flag">Cần gỡ bài trên: ${esc(r.posted)}</div>`:''}<div class="acts"><button class="btn pri" data-pull="${esc(r.code)}" type="button">Tải về máy này</button></div></article>`).join(''):''}
+
 /* ---------- ui helpers ---------- */
 let tT;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tT);tT=setTimeout(()=>t.hidden=true,3200)}
 function dialog(html,buttons){return new Promise(res=>{$('#dlgBody').innerHTML=html;const a=$('#dlgActs');a.innerHTML='';buttons.forEach(([lab,val,cls])=>{const b=document.createElement('button');b.type='button';b.className='btn grow '+(cls||'');b.textContent=lab;b.onclick=()=>{$('#dlg').hidden=true;res(val)};a.appendChild(b)});$('#dlg').hidden=false})}
 const ask=(msg,ok='Đồng ý',cls='pri')=>dialog(`<p style="margin:0">${msg}</p>`,[['Hủy',false],[ok,true,cls]]);
 function d2b(u){const [h,b]=u.split(',');const mime=h.match(/:(.*?);/)[1];const s=atob(b);const a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return new Blob([a],{type:mime})}
 async function saveFile(name,dataUrl){const dl=await getDl();if(dl){try{await dl.save({filename:name,data:d2b(dataUrl)});toast('Đã gửi lệnh lưu '+name);return}catch(e){if(e&&e.code&&/declin|cancel/i.test(e.code+''))return}}
- dialog(`<b>${esc(name)}</b><p class="note" style="margin:6px 0 0">Nhấn giữ ảnh để lưu vào máy hoặc chia sẻ cho người bệnh.</p><img src="${dataUrl}" alt="${esc(name)}">`,[['Đóng',true]])}
+ dialog(`<b>${esc(name)}</b><p class="note" style="margin:6px 0 0">Nhấn giữ ảnh để lưu vào máy hoặc chia sẻ cho người bệnh.</p>${GS?`<p><a class="btn pri" href="${URL.createObjectURL(d2b(dataUrl))}" download="${esc(name)}">Tải xuống</a></p>`:''}<img src="${dataUrl}" alt="${esc(name)}">`,[['Đóng',true]])}
 async function copyText(t,el){try{await navigator.clipboard.writeText(t);toast('Đã chép bài viết')}catch(e){if(el){el.focus();el.select()}toast('Hãy chọn và chép thủ công')}}
 const loadImg=src=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src});
 async function fontsReady(){try{await Promise.all(['400 30px "Be Vietnam Pro"','600 30px "Be Vietnam Pro"','800 30px "Be Vietnam Pro"'].map(f=>document.fonts.load(f)))}catch(e){}}
@@ -393,21 +415,21 @@ function render(){$$('main>section').forEach(s=>s.hidden=s.id!=='v-'+view);const
 function statusOf(c){const d=doneArr(c);if(c.withdrawn)return 'Đã rút đồng ý';if(d[5])return 'Đã duyệt';const k=d.indexOf(false)+1;return `Đang ở bước ${k}/6 · ${STEPN[k-1]}`}
 function expired(c){return c.scope&&c.scope.expiresAt&&Date.now()>c.scope.expiresAt}
 function rHome(){const list=[...mem.cases.values()].sort((a,b)=>b.createdAt-a.createdAt);const el=$('#caseList');
- if(!list.length){el.innerHTML='<div class="empty">Chưa có ca nào. Bấm “Tạo ca mới” để bắt đầu.</div>';return}
+ if(!list.length){el.innerHTML='<div class="empty">Chưa có ca nào trên máy này. Bấm “Tạo ca mới” để bắt đầu.</div>';loadRemote();return}
  el.innerHTML=list.map(c=>{const posted=(c.posted||[]);const need=(c.withdrawn||expired(c))&&posted.length&&!c.takedownAt;
   return `<article class="case"><div class="hd"><b>${esc(c.code)}</b><span class="tag ${c.review&&!c.withdrawn?'g':''}">${esc(statusOf(c))}</span></div>
   <div class="sub">${esc(c.specialty)} · ${esc(c.doctor)} · tạo ${fmtD(c.createdAt)}${posted.length?' · đã đăng: '+esc([...new Set(posted.map(p=>p.ch))].join(', ')):''}</div>
   ${need?`<div class="flag">Cần gỡ bài trên: ${esc([...new Set(posted.map(p=>p.ch))].join(', '))} (${c.withdrawn?'người bệnh rút đồng ý '+fmt(c.withdrawn):'hết hạn đồng ý'})<br><button class="btn" data-act="takedown" data-id="${esc(c.id)}" type="button">Đã gỡ xong</button></div>`:''}
   ${!c.withdrawn&&expired(c)&&!need?'<div class="warnbox">Đồng ý đã hết hạn. Không đăng thêm.</div>':''}
   <div class="acts"><button class="btn pri" data-act="open" data-id="${esc(c.id)}" type="button">Mở ca</button>${c.scope&&!c.withdrawn?`<button class="btn warn" data-act="withdraw" data-id="${esc(c.id)}" type="button">Người bệnh rút đồng ý</button>`:''}<button class="btn warn" data-act="delete" data-id="${esc(c.id)}" type="button">Xóa ca</button></div>
-  <details><summary>Nhật ký (${c.log.length})</summary><ul class="log">${c.log.slice().reverse().map(l=>`<li><time>${fmt(l.t)}</time>${esc(l.m)}</li>`).join('')}</ul></details></article>`}).join('')}
+  <details><summary>Nhật ký (${c.log.length})</summary><ul class="log">${c.log.slice().reverse().map(l=>`<li><time>${fmt(l.t)}</time>${esc(l.m)}</li>`).join('')}</ul></details></article>`}).join('');loadRemote()}
 async function withdraw(c){if(!await ask(`Ghi nhận <b>${esc(c.code)}</b>: người bệnh rút lại đồng ý? Các bước sau sẽ bị khóa${(c.posted||[]).length?' và ca được gắn cờ đỏ “cần gỡ bài”':''}.`,'Ghi nhận rút đồng ý','warn'))return;
- c.withdrawn=Date.now();const k=mem.consents.get(c.id);if(k){k.withdrawnAt=c.withdrawn;put('consents',k)}log(c,'Người bệnh rút đồng ý'+((c.posted||[]).length?' → cần gỡ bài':''));c.updatedAt=Date.now();put('cases',c);render()}
+ c.withdrawn=Date.now();const k=mem.consents.get(c.id);if(k){k.withdrawnAt=c.withdrawn;put('consents',k)}log(c,'Người bệnh rút đồng ý'+((c.posted||[]).length?' → cần gỡ bài':''),c.cloud);if(c.cloud&&cloud.ok)enqueue(()=>gcall('withdraw',{code:c.code,at:c.withdrawn,who:c.doctor}));c.updatedAt=Date.now();put('cases',c);render()}
 $('#caseList').addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const c=mem.cases.get(b.dataset.id);if(!c)return;const a=b.dataset.act;
  if(a==='open'){cur=c;const d=doneArr(c);go(c.withdrawn?2:Math.min(6,(d.indexOf(false)+1)||6))}
  else if(a==='withdraw')withdraw(c);
- else if(a==='takedown'){c.takedownAt=Date.now();log(c,'Bác sĩ xác nhận đã gỡ bài');put('cases',c);rHome()}
- else if(a==='delete'){if(await ask(`Xóa vĩnh viễn ca <b>${esc(c.code)}</b>, gồm hồ sơ đồng ý và ảnh trên máy này? ${(c.posted||[]).length?'Bài đã đăng phải được gỡ riêng trên từng kênh.':''}`,'Xóa vĩnh viễn','warn')){del('cases',c.id);del('consents',c.id);if(cur&&cur.id===c.id)cur=null;rHome();toast('Đã xóa ca '+c.code)}}});
+ else if(a==='takedown'){c.takedownAt=Date.now();log(c,'Bác sĩ xác nhận đã gỡ bài',c.cloud);if(c.cloud&&cloud.ok)enqueue(()=>gcall('takedown',{code:c.code,who:c.doctor}));put('cases',c);rHome()}
+ else if(a==='delete'){if(await ask(`Xóa vĩnh viễn ca <b>${esc(c.code)}</b>, gồm hồ sơ đồng ý và ảnh trên máy này? ${(c.posted||[]).length?'Bài đã đăng phải được gỡ riêng trên từng kênh.':''}`,'Xóa vĩnh viễn','warn')){if(c.cloud){if(!cloud.ok){toast('Cần kết nối Sheet để xóa cả dữ liệu trên Sheet và Drive');return}try{await gcall('deleteCase',{code:c.code,who:c.doctor})}catch(e){toast('Không xóa được trên Sheet: '+e.message);return}}del('cases',c.id);del('consents',c.id);if(cur&&cur.id===c.id)cur=null;rHome();toast('Đã xóa ca '+c.code)}}});
 $('#newCase').onclick=()=>{cur=null;resetForms();go(1)};
 $('#toHome').onclick=()=>go('home');
 $('#steps').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(+b.dataset.go)});
@@ -417,10 +439,13 @@ $('#spec').innerHTML+=SPECS.map(s=>`<option>${s}</option>`).join('');
 function nextCode(){const y=new Date().getFullYear();let n=LS.get('cba.seq.'+y,0);for(const c of mem.cases.values()){const m=String(c.code).match(/^CA-(\d{4})-(\d+)$/);if(m&&+m[1]===y)n=Math.max(n,+m[2])}return {y,n:n+1}}
 function r1(){const docs=LS.get('cba.docs',[]);$('#docList').innerHTML=docs.map(d=>`<option value="${esc(d)}">`).join('');
  if(cur){$('#s1Code').textContent=cur.code;$('#spec').value=cur.specialty;$('#docName').value=cur.doctor;$('#s1Go').textContent='Lưu và tiếp tục'}
- else{const {y,n}=nextCode();$('#s1Code').textContent=`CA-${y}-${String(n).padStart(4,'0')}`;$('#spec').value=LS.get('cba.lastSpec','');$('#docName').value=docs[0]||'';$('#s1Go').textContent='Tạo ca và sang bước đồng ý'}}
-$('#s1Go').onclick=()=>{const sp=$('#spec').value,dn=$('#docName').value.trim();if(!sp||!dn){toast('Chọn chuyên khoa và nhập tên bác sĩ');return}
+ else{const {y,n}=nextCode();$('#s1Code').textContent=cloud.ok?'Sheet cấp mã khi tạo ca':`CA-${y}-${String(n).padStart(4,'0')}`;$('#spec').value=LS.get('cba.lastSpec','');$('#docName').value=docs[0]||'';$('#s1Go').textContent='Tạo ca và sang bước đồng ý'}}
+$('#s1Go').onclick=async()=>{const sp=$('#spec').value,dn=$('#docName').value.trim();if(!sp||!dn){toast('Chọn chuyên khoa và nhập tên bác sĩ');return}
  LS.set('cba.lastSpec',sp);LS.set('cba.docs',[dn,...LS.get('cba.docs',[]).filter(d=>d!==dn)].slice(0,8));
- if(!cur){const {y,n}=nextCode();LS.set('cba.seq.'+y,n);cur={id:uid(),code:`CA-${y}-${String(n).padStart(4,'0')}`,specialty:sp,doctor:dn,createdAt:Date.now(),scope:null,images:[],summary:{},ai:null,post:'',review:null,withdrawn:null,posted:[],log:[]};log(cur,`Tạo ca (${sp}, ${dn})`);resetForms()}
+ if(!cur){let code,onCloud=false;
+  if(cloud.ok){const b=$('#s1Go');b.disabled=true;try{code=(await gcall('createCase',{specialty:sp,doctor:dn})).code;onCloud=true}catch(e){toast('Không tạo được ca trên Sheet: '+(e.message||e));return}finally{b.disabled=false}}
+  else{const {y,n}=nextCode();LS.set('cba.seq.'+y,n);code=`CA-${y}-${String(n).padStart(4,'0')}`}
+  cur={id:uid(),code,specialty:sp,doctor:dn,createdAt:Date.now(),scope:null,images:[],summary:{},ai:null,post:'',review:null,withdrawn:null,posted:[],log:[],cloud:onCloud,logSent:0};log(cur,`Tạo ca (${sp}, ${dn})`,onCloud);resetForms()}
  else{if(cur.specialty!==sp||cur.doctor!==dn)log(cur,'Sửa chuyên khoa/bác sĩ');cur.specialty=sp;cur.doctor=dn}
  save();go(2)};
 
@@ -464,9 +489,9 @@ $('#cSign').onclick=async()=>{const k=readConsent(),m=[];const a=age();
  if(!strokes)m.push('Chữ ký tay');
  const box=$('#cMiss');if(m.length){box.innerHTML='<b>Còn thiếu:</b><ul>'+m.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>';box.hidden=false;box.scrollIntoView({block:'center',behavior:'smooth'});return}
  box.hidden=true;const t=Date.now();k.id=cur.id;k.code=cur.code;k.doctor=cur.doctor;k.specialty=cur.specialty;k.signature=sig.toDataURL('image/png');k.signedAt=t;k.verify=await sha(JSON.stringify({...k,signature:k.signature.length+':'+k.signature.slice(-64)}));
- put('consents',k);
+ put('consents',k);if(cur.cloud&&cloud.ok){const c=cur;enqueue(()=>gcall('saveConsent',{code:c.code,consent:k}).then(()=>{c.consentSynced=true;put('cases',c)}))}
  cur.scope={imaging:k.imaging,clinical:k.clinical,ba:k.ba,info:k.info,ai:k.ai,channels:k.channels,duration:k.duration,signedAt:t,signer:k.signer,relation:k.signer==='rep'?k.repRelation:'',expiresAt:k.duration.type==='months'?addMonths(t,k.duration.months):null,verify:k.verify};
- log(cur,k.signer==='rep'?`Người đại diện (${k.repRelation}) ký đồng ý`:'Người bệnh tự ký đồng ý');save();toast('Đã ký. Phạm vi đồng ý đã khóa.');r2();renderRail()};
+ log(cur,k.signer==='rep'?`Người đại diện (${k.repRelation}) ký đồng ý`:'Người bệnh tự ký đồng ý',cur.cloud);save();toast('Đã ký. Phạm vi đồng ý đã khóa.');r2();renderRail()};
 
 function scopeChips(s){const c=(ok,t)=>`<span class="chip ${ok?'y':'n'}">${ok?'✓':'✕'} ${esc(t)}</span>`;
  return `<div class="chips">${c(s.imaging,'Chẩn đoán hình ảnh')}${c(s.clinical!=='no','Ảnh lâm sàng'+(s.clinical==='mask'?' (che mặt)':s.clinical==='nomask'?' (không che mặt)':''))}${c(s.ba,'Trước – sau')}${c(s.info,'Tuổi, giới, tóm tắt')}${c(s.ai,'AI xử lý ảnh ẩn danh')}</div>
@@ -480,7 +505,7 @@ function r2(){const done=!!cur.scope;$('#cForm').hidden=done;$('#cDone').hidden=
  <div class="acts"><button class="btn grow" id="cPng" type="button">Xuất phiếu đồng ý (PNG)</button>${cur.withdrawn?'':`<button class="btn warn" id="cWd" type="button">Người bệnh rút đồng ý</button><button class="btn pri grow" id="s2Go" type="button">Sang bước tải ảnh</button>`}</div>`;
  $('#cPng').onclick=exportConsent;if(!cur.withdrawn){$('#cWd').onclick=()=>withdraw(cur);$('#s2Go').onclick=()=>go(3)}}
 
-async function exportConsent(){const k=mem.consents.get(cur.id);if(!k){toast('Không tìm thấy hồ sơ đồng ý trên máy này');return}await fontsReady();
+async function exportConsent(){let k=mem.consents.get(cur.id);if(!k&&cur.cloud&&cloud.ok){try{k=await gcall('getConsent',{code:cur.code,who:cur.doctor})}catch(e){}}if(!k){toast('Không tìm thấy hồ sơ đồng ý trên máy này');return}await fontsReady();
  const W=1240,P=80,cw=W-2*P,c=document.createElement('canvas');c.width=W;c.height=4200;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,c.height);x.textBaseline='top';
  x.fillStyle='#00875a';x.fillRect(0,0,W,16);let y=56;
  x.fillStyle='#0b1510';x.font=`800 40px ${FF}`;y=wrap(x,'PHIẾU ĐỒNG Ý SỬ DỤNG HÌNH ẢNH VÀ THÔNG TIN CA BỆNH',P,y,cw,50);
@@ -517,8 +542,8 @@ async function loadClean(file){let src,u;try{src=await createImageBitmap(file,{i
  const W0=src.width||src.naturalWidth,H0=src.height||src.naturalHeight,k=Math.min(1,2400/Math.max(W0,H0));const c=document.createElement('canvas');c.width=Math.round(W0*k);c.height=Math.round(H0*k);const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,c.width,c.height);x.drawImage(src,0,0,c.width,c.height);if(u)URL.revokeObjectURL(u);if(src.close)src.close();return c}
 $('#imgs').addEventListener('click',async e=>{const ed=e.target.closest('[data-edit]'),dl=e.target.closest('[data-del]');
  if(ed){const i=cur.images.find(v=>v.id===ed.dataset.edit);const im=await loadImg(i.data);const c=document.createElement('canvas');c.width=im.width;c.height=im.height;c.getContext('2d').drawImage(im,0,0);openEditor(c,i.type,i.id,i.label)}
- if(dl&&await ask('Xóa ảnh này khỏi ca?','Xóa','warn')){cur.images=cur.images.filter(v=>v.id!==dl.dataset.del);log(cur,'Xóa một ảnh');save();r3();renderRail()}});
-$('#imgs').addEventListener('change',e=>{const s=e.target.closest('[data-lab]');if(!s)return;const i=cur.images.find(v=>v.id===s.dataset.lab);i.label=s.value;i.ok=!!s.value;save();renderRail()});
+ if(dl&&await ask('Xóa ảnh này khỏi ca?','Xóa','warn')){{const gone=cur.images.find(v=>v.id===dl.dataset.del);if(cur.cloud&&cloud.ok&&gone&&gone.fileId){const c=cur;enqueue(()=>gcall('deleteImage',{code:c.code,fileId:gone.fileId,who:c.doctor}))}}cur.images=cur.images.filter(v=>v.id!==dl.dataset.del);log(cur,'Xóa một ảnh',cur.cloud);save();r3();renderRail()}});
+$('#imgs').addEventListener('change',e=>{const s=e.target.closest('[data-lab]');if(!s)return;const i=cur.images.find(v=>v.id===s.dataset.lab);i.label=s.value;i.ok=!!s.value;if(cur.cloud&&i.fileId&&s.value){i.replace=i.fileId;i.fileId=''}save();pushImages(cur);renderRail()});
 $('#s3Go').onclick=()=>{if(!cur.images.length){toast('Thêm ít nhất một ảnh đã ẩn danh');return}if(cur.scope.ba&&cur.images.some(i=>!i.label)){toast('Gắn nhãn Trước/Sau cho mọi ảnh');return}go(4)};
 
 /* redaction editor */
@@ -546,9 +571,9 @@ $('#edSave').onclick=async()=>{const lab=cur.scope.ba?$('#edLabel').value:'Ca';
  if(!$('#edOk').checked){toast('Hãy tích xác nhận đã kiểm tra ảnh');return}
  if(!ed.rects.length&&!ed.prevRects&&!await ask('Bạn chưa che vùng nào. Chắc chắn ảnh không có tên, mã BN, ngày, tên bệnh viện hay khuôn mặt?','Ảnh đã sạch'))return;
  ed.drag=null;drawEd();const data=edc.toDataURL('image/jpeg',.92);const n=ed.prevRects+ed.rects.length;
- if(ed.imgId){const i=cur.images.find(v=>v.id===ed.imgId);i.data=data;i.rects=n;i.label=lab;i.ok=true;log(cur,'Che thêm trên một ảnh')}
- else{cur.images.push({id:uid(),type:ed.type,label:lab,data,rects:n,ok:true,at:Date.now(),w:edc.width,h:edc.height});log(cur,`Thêm ảnh ${ed.type==='imaging'?'chẩn đoán hình ảnh':'lâm sàng'}${cur.scope.ba?' ('+lab+')':''}: ẩn danh trên máy, ${n} ô che`)}
- save();closeEd();r3();renderRail();toast('Đã lưu ảnh đã ẩn danh')};
+ if(ed.imgId){const i=cur.images.find(v=>v.id===ed.imgId);i.data=data;i.rects=n;i.label=lab;i.ok=true;log(cur,'Che thêm trên một ảnh',cur.cloud);if(cur.cloud&&i.fileId){i.replace=i.fileId;i.fileId=''}}
+ else{cur.images.push({id:uid(),type:ed.type,label:lab,data,rects:n,ok:true,at:Date.now(),w:edc.width,h:edc.height});log(cur,`Thêm ảnh ${ed.type==='imaging'?'chẩn đoán hình ảnh':'lâm sàng'}${cur.scope.ba?' ('+lab+')':''}: ẩn danh trên máy, ${n} ô che`,cur.cloud)}
+ save();pushImages(cur);closeEd();r3();renderRail();toast('Đã lưu ảnh đã ẩn danh')};
 
 /* ---------- step 4: summary ---------- */
 const ID=[[/(?<!\d)\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{2,4}(?!\d)/gu,'Ngày cụ thể'],[/(?<!\d)(?:0|\+84)\d{8,10}(?!\d)/gu,'Số điện thoại'],[/mã\s*(?:bn|bệnh\s*nhân|hồ\s*sơ|y\s*tế)|(?<![\p{L}])pid(?![\p{L}])|số\s*bệnh\s*án|bhyt|cccd|cmnd/giu,'Mã định danh'],[/(?<![\p{L}])(?:ông|Ông|bà|Bà|anh|Anh|chị|Chị|cô|Cô|chú|Chú|bé|Bé|cháu|Cháu)\s+\p{Lu}\p{Ll}+/gu,'Có thể là tên người'],[/(?:phường|Phường|xã|Xã|quận|Quận|huyện|Huyện|thôn|Thôn|ấp|Ấp)\s+\p{Lu}/gu,'Địa chỉ'],[/(?:bệnh\s*viện|Bệnh\s*viện|BV)\s+\p{Lu}/gu,'Tên bệnh viện']];
@@ -563,17 +588,19 @@ $('#s4Go').onclick=()=>{const s=cur.summary;['sDx','sTx','sOut','sMsg','sAge','s
 /* ---------- step 5: Claude ---------- */
 function facts(c){const s=c.summary,sc=c.scope;return [`Chuyên khoa: ${c.specialty}`,sc.info&&(s.age||s.sex)?`Người bệnh: ${[s.sex,s.age?s.age+' tuổi':''].filter(Boolean).join(', ')}`:'Không nêu tuổi, giới (người bệnh không đồng ý hoặc không có).',`Chẩn đoán (bác sĩ xác định): ${s.dx}`,s.tx?`Can thiệp/điều trị: ${s.tx}`:'',s.out?`Kết quả: ${s.out}`:'',`Thông điệp bác sĩ muốn truyền tải: ${s.msg}`,`Kênh dự kiến: ${sc.channels.join(', ')}`].filter(Boolean).join('\n')}
 function aiImages(c){return c.scope.ai?c.images.slice(0,4):[]}
-function r5(){const n=aiImages(cur).length;$('#aiSend').innerHTML=`<b>Gửi cho Claude:</b> tóm tắt ca (không tên, không mã ca)${n?` và ${n} ảnh đã ẩn danh`:''}.${cur.scope.ai?'':' Không gửi ảnh vì người bệnh không đồng ý cho AI xử lý ảnh.'} Claude không chẩn đoán; mọi nhận xét chỉ để bác sĩ đối chiếu.`;
+function r5(){const n=aiImages(cur).length;$('#aiSend').innerHTML=`<b>Gửi cho Claude:</b> tóm tắt ca (không tên, không mã ca)${n?` và ${n} ảnh đã ẩn danh`:''}.${cur.scope.ai?'':' Không gửi ảnh vì người bệnh không đồng ý cho AI xử lý ảnh.'} Claude không chẩn đoán; mọi nhận xét chỉ để bác sĩ đối chiếu.${GS?' Bản Google Sheet gửi yêu cầu từ Apps Script tới Claude API.':''}`;
  if(cur.ai)showAI();$('#s5Go').disabled=!cur.post}
+async function shrinkUrl(u,max){const im=await loadImg(u);const k=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.88)}
 async function shrink(u,max){const im=await loadImg(u);const k=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,'image/jpeg',.88))}
 let aiBusy=false;
 $('#aiGo').onclick=async()=>{if(aiBusy)return;aiBusy=true;const st=$('#aiStat'),b=$('#aiGo');b.disabled=true;st.innerHTML='<span class="spin"></span> Đang kết nối Claude…';
- try{const sm=await getSm();if(!sm){st.textContent='Claude chưa sẵn sàng trong khung xem này. Bấm “Tự soạn từ tóm tắt” để có bản nháp.';return}
-  const imgs=aiImages(cur);let blobs=[];if(imgs.length){let lim=null;try{lim=await sm.limits()}catch(e){}if(lim&&lim.images)blobs=(await Promise.all(imgs.map(i=>shrink(i.data,1280)))).filter(Boolean)}
+ let viaSheet=false;try{const sm=await getSm();viaSheet=!sm&&cloud.ok&&!!(cloud.info&&cloud.info.coClaude);if(!sm&&!viaSheet){st.textContent=cloud.ok?'Chưa đặt khóa Claude API trong Sheet (menu Ca bệnh an toàn › Đặt khóa Claude API). Bấm “Tự soạn từ tóm tắt” để có bản nháp.':'Claude chưa sẵn sàng trong khung xem này. Bấm “Tự soạn từ tóm tắt” để có bản nháp.';return}
+  const imgs=aiImages(cur);let blobs=[],urls=[];if(imgs.length){if(sm){let lim=null;try{lim=await sm.limits()}catch(e){}if(lim&&lim.images)blobs=(await Promise.all(imgs.map(i=>shrink(i.data,1280)))).filter(Boolean)}else urls=await Promise.all(imgs.map(i=>shrinkUrl(i.data,1280)))}
+  const nImg=sm?blobs.length:urls.length;
   const prompt=`Bạn hỗ trợ một bác sĩ Việt Nam viết bài truyền thông GIÁO DỤC SỨC KHỎE từ một ca bệnh đã được người bệnh đồng ý và đã ẩn danh.
 Quy tắc bắt buộc:
 - Không chẩn đoán, không gợi ý điều trị. Chẩn đoán, điều trị, kết quả do bác sĩ cung cấp bên dưới; chỉ dùng đúng các dữ kiện đó, không thêm chi tiết lâm sàng.
-- ${blobs.length?`Có ${blobs.length} ảnh đính kèm${cur.scope.ba?' (nhãn theo thứ tự: '+imgs.map(i=>i.label).join(', ')+')':''}. Chỉ mô tả dấu hiệu nhìn thấy để bác sĩ đối chiếu, dùng ngôn ngữ thận trọng. Nếu thấy chữ, tên, ngày, mã số, logo bệnh viện hoặc khuôn mặt chưa che, ghi vào "canh_bao".`:'Không có ảnh; để "quan_sat" rỗng.'}
+- ${nImg?`Có ${nImg} ảnh đính kèm${cur.scope.ba?' (nhãn theo thứ tự: '+imgs.map(i=>i.label).join(', ')+')':''}. Chỉ mô tả dấu hiệu nhìn thấy để bác sĩ đối chiếu, dùng ngôn ngữ thận trọng. Nếu thấy chữ, tên, ngày, mã số, logo bệnh viện hoặc khuôn mặt chưa che, ghi vào "canh_bao".`:'Không có ảnh; để "quan_sat" rỗng.'}
 - Không giọng quảng cáo: không giá, khuyến mãi, cam kết kết quả, so sánh "tốt nhất", lời cảm ơn của bệnh nhân, kêu gọi đặt lịch hay liên hệ.
 - Không bịa tên, tuổi, địa danh, tên bệnh viện.
 - Y văn: chỉ nêu hướng dẫn, tổng quan hoặc chủ đề nổi tiếng mà bạn chắc chắn tồn tại (tổ chức, năm nếu chắc). Không bịa DOI, PMID hay tên bài báo.
@@ -582,12 +609,13 @@ Trả về DUY NHẤT một JSON hợp lệ, không markdown:
 {"quan_sat":["..."],"canh_bao":["..."],"y_van":[{"chu_de":"...","nguon":"...","vi_sao":"..."}],"tu_khoa_pubmed":"truy vấn tiếng Anh","bai_viet":[{"giong":"Chuyên môn","tieu_de":"...","noi_dung":"..."},{"giong":"Gần gũi","tieu_de":"...","noi_dung":"..."},{"giong":"Ngắn cho video","tieu_de":"...","noi_dung":"..."}],"the":{"tieu_de":"tối đa 8 từ","dong":["tối đa 14 từ","...","..."]}}
 Dữ kiện ca:
 ${facts(cur)}`;
-  const r=await sm(prompt,{images:blobs.length?blobs:undefined,modelTier:'default',onText:({text})=>{st.innerHTML=`<span class="spin"></span> Claude đang viết… ${text.length} ký tự`}});
-  const m=String(r.text||'').match(/\{[\s\S]*\}/);if(!m)throw {message:'parse'};const j=JSON.parse(m[0]);
-  cur.ai={quan_sat:[].concat(j.quan_sat||[]).map(String),canh_bao:[].concat(j.canh_bao||[]).map(String),y_van:[].concat(j.y_van||[]).filter(v=>v&&typeof v==='object'),tu_khoa_pubmed:String(j.tu_khoa_pubmed||''),bai_viet:[].concat(j.bai_viet||[]).filter(v=>v&&v.noi_dung).map(v=>({giong:String(v.giong||'Bản nháp'),tieu_de:String(v.tieu_de||''),noi_dung:String(v.noi_dung)})),the:{tieu_de:String(j.the?.tieu_de||''),dong:[].concat(j.the?.dong||[]).map(String).slice(0,3)},by:'claude',sentImages:blobs.length};
+  let text='';if(sm){const r=await sm(prompt,{images:blobs.length?blobs:undefined,modelTier:'default',onText:({text})=>{st.innerHTML=`<span class="spin"></span> Claude đang viết… ${text.length} ký tự`}});text=r.text}
+  else{st.innerHTML='<span class="spin"></span> Claude đang viết qua Google Sheet… có thể mất khoảng một phút';const r=await gcall('claude',{code:cur.code,prompt,images:urls,who:cur.doctor});text=r.text}
+  const m=String(text||'').match(/\{[\s\S]*\}/);if(!m)throw {message:'parse'};const j=JSON.parse(m[0]);
+  cur.ai={quan_sat:[].concat(j.quan_sat||[]).map(String),canh_bao:[].concat(j.canh_bao||[]).map(String),y_van:[].concat(j.y_van||[]).filter(v=>v&&typeof v==='object'),tu_khoa_pubmed:String(j.tu_khoa_pubmed||''),bai_viet:[].concat(j.bai_viet||[]).filter(v=>v&&v.noi_dung).map(v=>({giong:String(v.giong||'Bản nháp'),tieu_de:String(v.tieu_de||''),noi_dung:String(v.noi_dung)})),the:{tieu_de:String(j.the?.tieu_de||''),dong:[].concat(j.the?.dong||[]).map(String).slice(0,3)},by:'claude',sentImages:nImg};
   if(!cur.ai.bai_viet.length)throw {message:'empty'};
-  cur.postIdx=0;cur.post=compose(cur.ai.bai_viet[0]);cur.card=null;log(cur,`Claude viết nháp (${blobs.length} ảnh ẩn danh gửi kèm)`);save();st.textContent='';showAI();renderRail();$('#s5Go').disabled=false}
- catch(e){st.textContent=e&&e.code==='not_granted'?'Chưa được cấp quyền dùng Claude. Bạn vẫn có thể tự soạn từ tóm tắt.':e&&e.code==='rate_limited'?'Claude đang quá tải. Thử lại sau ít phút.':'Claude chưa trả kết quả dùng được. Thử lại hoặc tự soạn từ tóm tắt.'}
+  cur.postIdx=0;cur.post=compose(cur.ai.bai_viet[0]);cur.card=null;log(cur,`Claude viết nháp (${nImg} ảnh ẩn danh gửi kèm)`,viaSheet);save();st.textContent='';showAI();renderRail();$('#s5Go').disabled=false}
+ catch(e){st.textContent=e&&e.code==='not_granted'?'Chưa được cấp quyền dùng Claude. Bạn vẫn có thể tự soạn từ tóm tắt.':e&&e.code==='rate_limited'?'Claude đang quá tải. Thử lại sau ít phút.':viaSheet&&e&&e.message?e.message:'Claude chưa trả kết quả dùng được. Thử lại hoặc tự soạn từ tóm tắt.'}
  finally{aiBusy=false;b.disabled=false}};
 $('#aiLocal').onclick=()=>{const s=cur.summary,sc=cur.scope;const who=sc.info&&(s.sex||s.age)?`người bệnh ${[s.sex?s.sex.toLowerCase():'',s.age?s.age+' tuổi':''].filter(Boolean).join(', ')}`:'một người bệnh';
  const body=[`Ca bệnh ${cur.specialty.toLowerCase()}: ${who} được chẩn đoán ${s.dx.charAt(0).toLowerCase()+s.dx.slice(1)}.`,s.tx?`Điều trị: ${s.tx}.`:'',s.out?`Kết quả: ${s.out}.`:'',`Điều bác sĩ muốn nhắn gửi: ${s.msg}.`].filter(Boolean).join('\n\n').replace(/\.\./g,'.');
@@ -639,12 +667,18 @@ function showDone(){const b=$('#rvDone');if(!cur.review){b.hidden=true;return}b.
  $('#exImgs').onclick=async()=>{for(const [i,im] of cur.images.entries()){await saveFile(`${cur.code}-${i+1}${im.label&&im.label!=='Ca'?'-'+(im.label==='Trước'?'truoc':'sau'):''}.jpg`,im.data)}log(cur,'Xuất ảnh đã ẩn danh');save()};
  $('#exPosted').onclick=()=>{cur.posted=cur.posted||[];cur.posted.push({ch:cur.review.channel,at:Date.now()});log(cur,'Đã đăng lên '+cur.review.channel);save();showDone();toast('Đã ghi vào nhật ký')}}
 
+$('#remoteList').addEventListener('click',async e=>{const b=e.target.closest('[data-pull]');if(!b)return;b.disabled=true;b.textContent='Đang tải…';
+ try{const r=await gcall('getCase',{code:b.dataset.pull});const c={id:uid(),code:r.code,specialty:r.specialty,doctor:r.doctor,createdAt:r.createdAt||Date.now(),scope:r.scope,images:r.images.map(i=>({...i,id:uid(),ok:true})),summary:{...r.summary,_logged:r.summary.dx?1:0},ai:null,post:r.review?r.review.text:'',review:r.review,withdrawn:r.withdrawn||null,takedownAt:r.takedownAt||null,posted:r.posted||[],log:r.logs.map(l=>({...l,s:1})),cloud:true,consentSynced:!!r.scope,logSent:r.logs.length};
+  put('cases',c);cur=c;resetForms();const d=doneArr(c);go(c.withdrawn?2:Math.min(6,(d.indexOf(false)+1)||6))}
+ catch(err){toast('Không tải được: '+(err.message||err));b.disabled=false;b.textContent='Tải về máy này'}});
+$('#sync').onclick=()=>{if(!cloud.ok)connect(true);else if(cur&&cur.cloud){qFail=false;resync(cur);toast('Đang đồng bộ ca '+cur.code)}else toast(cur?'Ca này tạo khi chưa nối Sheet nên chỉ lưu trên máy':'Đã kết nối Google Sheet')};
+
 /* ---------- boot ---------- */
 window.addEventListener('resize',()=>{if(ed){fitEd()}});
 async function init(d){idb=await openDB();if(!idb)$('#storeWarn').hidden=false;
- for(const c of await all('cases'))mem.cases.set(c.id,c);for(const k of await all('consents'))mem.consents.set(k.id,k);
+ for(const c of await all('cases')){for(const i of c.images||[])delete i.pushing;mem.cases.set(c.id,c)}for(const k of await all('consents'))mem.consents.set(k.id,k);
  if(d&&d.curId&&mem.cases.has(d.curId)){cur=mem.cases.get(d.curId);view=d.view||'home';if(view!=='home'&&!canGo(view))view='home'}
- render()}
+ render();if(cloud.on){setSync();connect()}}
 try{window.claude?.hot?.snapshot?.(()=>({curId:cur?cur.id:null,view}))}catch(e){}
 const boot=d=>init(d||{});
 if(window.claude?.hot?.ready)window.claude.hot.ready(boot);else boot(window.claude?.hot?.data??{});
