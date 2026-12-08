@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ca bệnh an toàn</title>
+<meta name="claude:search" content="Ứng dụng di động tiếng Việt giúp bác sĩ đưa hình ảnh ca bệnh lên truyền thông theo 6 bước có khóa: tạo ca với mã ẩn danh, lấy đồng ý của người bệnh bằng checklist và chữ ký tay trên màn hình, che thông tin trên ảnh ngay trên máy, nhập tóm tắt, nhờ Claude viết nháp bài và thẻ tóm tắt, rồi bác sĩ duyệt. Giao diện trắng và xanh lục như phiếu y tế, có thanh tiến trình. Giống công cụ quản lý đồng ý (consent) và ẩn danh ảnh y khoa.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE clinical work tool: calm, exact, nothing decorative
+   IDEA a hospital consent form inside a case folder: numbered tabs, a green seal once signed, a signature line
+   PICTURE the working step itself; the signature pad and the redaction canvas are the large surfaces
+   COLOUR white ground, near-black ink, emerald #00875a as seal and progress, pale pink #ffd6e0 for locks and warnings
+   TYPE Be Vietnam Pro 800 for titles, 400/600 for text (full Vietnamese diacritics)
+   LAYOUT one column up to 760px; green header with sticky 6-tab rail; on phones actions sit full width at each step's end */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#04140d);--ink:light-dark(#0b1510,#e4f1ea);--mute:light-dark(#4b5a53,#9db5a9);--line:light-dark(#d3dfd8,#1d3a2e);--panel:light-dark(#f1f7f3,#0a2219);--em:light-dark(#00875a,#2fd08f);--emd:light-dark(#006644,#8ff0c2);--onem:light-dark(#fff,#03130c);--pink:light-dark(#ffd6e0,#4a2230);--pinkink:light-dark(#7a1530,#ffc9d5);--red:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
+.wrap{max-width:760px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top{background:var(--em);color:var(--onem);padding-top:calc(12px + env(safe-area-inset-top,0px))}
+.brand{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-bottom:10px}
+.brand b{font-weight:800;font-size:20px;letter-spacing:-.01em}
+.brand button{background:transparent;color:var(--onem);border:1.5px solid color-mix(in srgb,var(--onem) 55%,transparent);border-radius:999px;padding:6px 14px;font:600 14px/1 "Be Vietnam Pro",system-ui,sans-serif;min-height:36px;cursor:pointer}
+.code{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:14px;background:color-mix(in srgb,var(--onem) 18%,transparent);padding:4px 10px;border-radius:6px}
+nav.rail{position:sticky;top:0;z-index:5;background:var(--em);padding-bottom:10px;box-shadow:0 1px 0 color-mix(in srgb,var(--onem) 25%,transparent)}
+.rail ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.rail button{width:100%;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;color:var(--onem);font:600 13px/1.1 "Be Vietnam Pro",system-ui,sans-serif;padding:6px 0;min-height:52px;cursor:pointer;border-radius:8px}
+.rail button i{font-style:normal;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;border:2px solid color-mix(in srgb,var(--onem) 70%,transparent);font-size:13px}
+.rail .done i{background:var(--onem);color:var(--em);border-color:var(--onem)}
+.rail .now{background:color-mix(in srgb,var(--onem) 20%,transparent)}
+.rail .now i{background:var(--onem);color:var(--em)}
+.rail .lock{opacity:.5}
+.rail span{white-space:nowrap}
+.bar{height:4px;background:color-mix(in srgb,var(--onem) 25%,transparent);border-radius:4px;margin-top:8px;overflow:hidden}
+.bar div{height:100%;background:var(--onem);width:0;transition:width .35s}
+h1{font-weight:800;font-size:clamp(28px,6vw,40px);line-height:1.08;letter-spacing:-.02em;margin:28px 0 8px;text-wrap:balance}
+h2{font-weight:800;font-size:20px;line-height:1.2;margin:28px 0 8px}
+p.lead{color:var(--mute);margin:0 0 18px;max-width:62ch}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0}
+label.f{display:block;font-weight:600;font-size:15px;margin:14px 0 6px}
+input[type=text],input[type=number],select,textarea{width:100%;font:16px/1.4 "Be Vietnam Pro",system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:11px 12px;min-height:46px}
+textarea{min-height:96px;resize:vertical}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid color-mix(in srgb,var(--em) 60%,transparent);outline-offset:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 18px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:600 16px/1.2 "Be Vietnam Pro",system-ui,sans-serif;cursor:pointer;text-align:center}
+.btn:hover{border-color:var(--em)}
+.btn:active{transform:translateY(1px)}
+.btn.pri{background:var(--em);color:var(--onem);border-color:var(--em)}
+.btn.warn{color:var(--red);border-color:color-mix(in srgb,var(--red) 50%,var(--line))}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0}
+.acts .grow{flex:1 1 220px}
+.ck{display:flex;gap:12px;align-items:flex-start;padding:13px 14px;border:1.5px solid var(--line);border-radius:12px;margin:8px 0;background:var(--bg);cursor:pointer}
+.ck input{width:24px;height:24px;flex:none;margin:1px 0 0;accent-color:var(--em)}
+.ck:has(input:checked){border-color:var(--em);background:color-mix(in srgb,var(--em) 8%,var(--bg))}
+.ck b{font-weight:600}
+.req{color:var(--red);font-weight:600;white-space:nowrap}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0 36px}
+.opt{display:inline-flex;align-items:center;gap:8px;border:1.5px solid var(--line);border-radius:999px;padding:8px 14px;min-height:44px;cursor:pointer;background:var(--bg)}
+.opt input{width:20px;height:20px;margin:0;accent-color:var(--em)}
+.opt:has(input:checked){border-color:var(--em);background:color-mix(in srgb,var(--em) 10%,var(--bg))}
+.handover{background:var(--pink);color:var(--pinkink);border-radius:12px;padding:12px 14px;font-weight:600}
+.sigbox{position:relative;border:2px dashed var(--em);border-radius:12px;background:#fff;height:200px;touch-action:none;overflow:hidden}
+.sigbox canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.sigbox .hint{position:absolute;left:16px;bottom:40px;right:16px;border-top:1.5px solid #9fb3a9;color:#6b7d74;font-size:14px;padding-top:4px;pointer-events:none}
+.miss{background:var(--pink);color:var(--pinkink);border-radius:12px;padding:10px 14px;margin:12px 0}
+.miss ul{margin:4px 0 0;padding-left:20px}
+.seal{display:flex;gap:14px;align-items:center;background:var(--em);color:var(--onem);border-radius:14px;padding:16px}
+.seal svg{flex:none}
+.seal b{display:block;font-size:18px;font-weight:800}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;font-size:14px;font-weight:600;border:1.5px solid var(--line)}
+.chip.y{border-color:var(--em);color:var(--emd)}
+.chip.n{color:var(--mute);text-decoration:line-through;text-decoration-thickness:1.5px}
+.types{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px}
+.type{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:16px;border-radius:14px;border:1.5px solid var(--em);background:var(--bg);color:var(--ink);font:inherit;cursor:pointer;min-height:96px}
+.type b{font-size:17px}
+.type small{color:var(--mute);font-size:14px}
+.type.off{border-style:dashed;border-color:var(--line);background:var(--panel);cursor:not-allowed}
+.type.off b{color:var(--mute)}
+.imgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:12px;margin-top:14px}
+.im{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel)}
+.im .ph{aspect-ratio:4/3;background:#000;display:grid;place-items:center}
+.im img{max-width:100%;max-height:100%;display:block}
+.im .meta{padding:10px;display:grid;gap:8px}
+.im .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.tag{font-size:13px;font-weight:600;padding:3px 8px;border-radius:6px;background:var(--pink);color:var(--pinkink);white-space:nowrap}
+.tag.g{background:color-mix(in srgb,var(--em) 16%,var(--bg));color:var(--emd)}
+.im .btn{min-height:40px;padding:6px 12px;font-size:14px}
+.warnbox{border-left:4px solid var(--red);background:color-mix(in srgb,var(--red) 8%,var(--bg));padding:10px 14px;border-radius:0 10px 10px 0;margin:10px 0;font-size:15px}
+.okbox{border-left:4px solid var(--em);background:color-mix(in srgb,var(--em) 8%,var(--bg));padding:10px 14px;border-radius:0 10px 10px 0;margin:10px 0;font-size:15px}
+.note{font-size:14px;color:var(--mute)}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.tabs button{flex:none;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 14px;font:600 14px/1.2 "Be Vietnam Pro",system-ui,sans-serif;min-height:42px;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--em);color:var(--onem);border-color:var(--em)}
+.post{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:10px}
+.cardprev{display:block;width:100%;max-width:420px;border-radius:10px;border:1px solid var(--line);margin:10px 0}
+ul.obs{margin:6px 0;padding-left:20px}
+.case{border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0;background:var(--bg)}
+.case .hd{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
+.case .hd b{font-size:18px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.case .sub{color:var(--mute);font-size:14px}
+.case .acts{margin:10px 0 0}
+.case .btn{min-height:42px;padding:8px 14px;font-size:15px}
+.flag{background:var(--red);color:#fff;border-radius:10px;padding:10px 12px;margin-top:10px;font-weight:600;font-size:15px}
+.flag .btn{background:#fff;color:#8b1a14;border:0;margin-top:8px}
+details{margin-top:8px}
+summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--mute);min-height:32px}
+.log{list-style:none;padding:0;margin:6px 0;font-size:14px}
+.log li{padding:4px 0;border-bottom:1px solid var(--line)}
+.log time{font-variant-numeric:tabular-nums;color:var(--mute);white-space:nowrap;margin-right:8px}
+.empty{border:1.5px dashed var(--line);border-radius:14px;padding:24px;text-align:center;color:var(--mute)}
+.notes{font-size:15px}
+.notes li{margin:4px 0}
+.hit{background:color-mix(in srgb,var(--red) 18%,transparent);border-radius:3px;padding:0 2px}
+.modal{position:fixed;inset:0;z-index:50;background:rgba(3,10,7,.72);display:grid;place-items:center;padding:16px}
+.modal[hidden]{display:none}
+.dlg{background:var(--bg);color:var(--ink);border-radius:16px;padding:20px;max-width:440px;width:100%;max-height:90vh;overflow:auto}
+.dlg img{max-width:100%;display:block;margin:10px auto;border:1px solid var(--line)}
+#ed{background:#0b1510;color:#e4f1ea;display:flex;flex-direction:column;padding:calc(10px + env(safe-area-inset-top,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px));gap:8px;place-items:stretch}
+#ed[hidden]{display:none}
+.edbar{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+.edbar b{font-size:17px}
+.edbar span{font-size:13px;color:#9db5a9}
+#edWrap{flex:1 1 auto;min-height:160px;display:grid;place-items:center;overflow:hidden}
+#edc{touch-action:none;cursor:crosshair;background:#000;box-shadow:0 0 0 1px #2a463a}
+.edtools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#ed .btn{background:#13281f;color:#e4f1ea;border-color:#2a463a;min-height:44px}
+#ed .btn.pri{background:#2fd08f;color:#03130c;border-color:#2fd08f}
+#ed .ck{background:#13281f;border-color:#2a463a;color:#e4f1ea;margin:0}
+#ed select{background:#13281f;color:#e4f1ea;border-color:#2a463a;width:auto;min-height:44px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;z-index:60;max-width:calc(100% - 32px);box-shadow:0 6px 24px rgba(0,0,0,.25)}
+.toast[hidden]{display:none}
+.spin{display:inline-block;width:16px;height:16px;border:2.5px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}.bar div{transition:none}}
+@media(max-width:420px){.rail button{font-size:12px}.rail button i{width:24px;height:24px}}
+@media(max-width:600px){.acts .btn{flex:1 1 100%}.opts{margin-left:0}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap brand">
+    <b>Ca bệnh an toàn</b>
+    <span id="hdCode" class="code" hidden></span>
+    <button id="toHome" type="button">Danh sách ca</button>
+  </div>
+</header>
+<nav class="rail" id="rail" hidden>
+  <div class="wrap">
+    <ol id="steps"></ol>
+    <div class="bar"><div id="barFill"></div></div>
+  </div>
+</nav>
+
+<main class="wrap">
+
+<section id="v-home">
+  <h1>Đưa ca bệnh lên truyền thông, an toàn từ bước đầu</h1>
+  <p class="lead">Sáu bước trên điện thoại: tạo ca, người bệnh đồng ý, che thông tin trên ảnh, tóm tắt, Claude viết nháp, bác sĩ duyệt. Ảnh được ẩn danh ngay trên máy trước khi đi đâu khác.</p>
+  <div class="acts"><button class="btn pri grow" id="newCase" type="button">+ Tạo ca mới</button></div>
+  <div id="storeWarn" class="warnbox" hidden>Trình duyệt này không cho lưu dữ liệu. Ca chỉ tồn tại tới khi đóng trang.</div>
+  <h2>Các ca trên máy này</h2>
+  <div id="caseList"></div>
+  <h2>Ghi chú phiên bản 0.1</h2>
+  <ul class="notes">
+    <li>Bản này nhận ảnh JPG/PNG (ảnh chụp hoặc ảnh xuất từ PACS). Ảnh DICOM (.dcm) sẽ được hỗ trợ ở phiên bản sau, kèm xóa tag định danh theo chuẩn DICOM PS3.15.</li>
+    <li>Che thủ công bằng ngón tay. Che mặt tự động (nhận diện khuôn mặt chạy trên máy) dự kiến ở bản sau.</li>
+    <li>Dữ liệu chỉ nằm trong trình duyệt của máy này, chia hai kho: hồ sơ đồng ý (có danh tính) và gói truyền thông (chỉ mã ca). Chưa có đồng bộ, phân quyền theo bệnh viện.</li>
+    <li>Checklist đồng ý đang dùng bản dựng theo Luật BVDLCN 91/2025, NĐ 356/2025, Luật KBCB 15/2023, BLDS Điều 32. Khi có mẫu đồng ý riêng của bệnh viện, nội dung mẫu đó sẽ thay thế. Cần pháp chế rà trước khi dùng thật.</li>
+    <li>Claude chỉ nhận ảnh đã ẩn danh và chỉ khi người bệnh cho phép. Claude không chẩn đoán; bài chỉ được xuất sau khi bác sĩ duyệt.</li>
+  </ul>
+</section>
+
+<section id="v-1" hidden>
+  <h1>Bước 1 · Tạo ca</h1>
+  <p class="lead">Mã ca ẩn danh được cấp tự động. Không nhập tên người bệnh ở đây.</p>
+  <div class="panel">
+    <label class="f">Mã ca</label>
+    <div id="s1Code" style="font-size:26px;font-weight:800;font-variant-numeric:tabular-nums">—</div>
+    <label class="f" for="spec">Chuyên khoa</label>
+    <select id="spec"><option value="">Chọn chuyên khoa</option></select>
+    <label class="f" for="docName">Bác sĩ phụ trách</label>
+    <input type="text" id="docName" list="docList" autocomplete="name" placeholder="VD: BS. Trần Minh An">
+    <datalist id="docList"></datalist>
+  </div>
+  <div class="acts"><button class="btn pri grow" id="s1Go" type="button">Tạo ca và sang bước đồng ý</button></div>
+</section>
+
+<section id="v-2" hidden>
+  <h1>Bước 2 · Đồng ý của người bệnh</h1>
+  <div id="cForm">
+    <p class="handover">Trao máy cho người bệnh hoặc người đại diện. Người bệnh tự đọc và tự tích từng mục; không mục nào được tích sẵn.</p>
+    <div id="ckList"></div>
+    <h2>Thông tin người ký</h2>
+    <p class="note">Chỉ lưu trong hồ sơ đồng ý, tách khỏi ảnh và bài viết.</p>
+    <label class="f" for="pName">Họ tên người bệnh</label>
+    <input type="text" id="pName" autocomplete="off">
+    <label class="f" for="pYear">Năm sinh</label>
+    <input type="number" id="pYear" inputmode="numeric" min="1900" max="2100" placeholder="VD: 1978">
+    <label class="f">Người ký</label>
+    <div class="opts" style="margin-left:0">
+      <label class="opt"><input type="radio" name="signer" value="self" id="sgSelf"> Người bệnh tự ký</label>
+      <label class="opt"><input type="radio" name="signer" value="rep" id="sgRep"> Người đại diện ký</label>
+    </div>
+    <p id="minorNote" class="warnbox" hidden>Người bệnh dưới 15 tuổi: bắt buộc cha, mẹ hoặc người đại diện ký.</p>
+    <div id="repBox" hidden>
+      <label class="f" for="repReason">Lý do người đại diện ký</label>
+      <select id="repReason">
+        <option value="">Chọn lý do</option>
+        <option>Người bệnh dưới 15 tuổi</option>
+        <option>Người bệnh mất năng lực hành vi dân sự</option>
+        <option>Người bệnh có khó khăn trong nhận thức, làm chủ hành vi</option>
+        <option>Người bệnh đã mất</option>
+      </select>
+      <label class="f" for="repName">Họ tên người đại diện</label>
+      <input type="text" id="repName" autocomplete="off">
+      <label class="f" for="repRel">Quan hệ với người bệnh</label>
+      <input type="text" id="repRel" placeholder="VD: Mẹ, Con trai, Người giám hộ">
+    </div>
+    <h2>Chữ ký</h2>
+    <div class="sigbox"><canvas id="sig" aria-label="Khung ký tay"></canvas><div class="hint" id="sigHint">Ký tên bằng ngón tay trong khung này</div></div>
+    <div class="acts"><button class="btn" id="sigClear" type="button">Ký lại</button></div>
+    <div id="cMiss" class="miss" hidden></div>
+    <div class="acts"><button class="btn pri grow" id="cSign" type="button">Xác nhận ký và khóa phạm vi</button></div>
+  </div>
+  <div id="cDone" hidden></div>
+</section>
+
+<section id="v-3" hidden>
+  <h1>Bước 3 · Ảnh đã ẩn danh</h1>
+  <p class="lead">Chỉ mở loại ảnh người bệnh cho phép. Mỗi ảnh được vẽ lại để xóa EXIF và GPS, rồi bạn kéo ngón tay để che tên, mã BN, ngày, tên bệnh viện, khuôn mặt, hình xăm.</p>
+  <div class="types" id="types"></div>
+  <input type="file" id="file" accept="image/jpeg,image/png" hidden>
+  <div id="imgs" class="imgs"></div>
+  <div class="acts"><button class="btn pri grow" id="s3Go" type="button">Sang bước tóm tắt</button></div>
+</section>
+
+<section id="v-4" hidden>
+  <h1>Bước 4 · Bác sĩ tóm tắt</h1>
+  <p class="lead">3–5 dòng. Chẩn đoán, điều trị và kết quả do bác sĩ nhập; Claude chỉ dùng đúng các dữ kiện này.</p>
+  <div class="panel">
+    <div id="infoBox">
+      <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px">
+        <div><label class="f" for="sAge">Tuổi</label><input type="number" id="sAge" inputmode="numeric" min="0" max="120"></div>
+        <div><label class="f" for="sSex">Giới</label><select id="sSex"><option value="">Không nêu</option><option>Nam</option><option>Nữ</option></select></div>
+      </div>
+    </div>
+    <p id="noInfo" class="note" hidden>Người bệnh không đồng ý chia sẻ tuổi, giới: bài viết sẽ không nêu.</p>
+    <label class="f" for="sDx">Chẩn đoán <span class="req">*</span></label>
+    <textarea id="sDx" rows="2" placeholder="VD: Gãy kín đầu dưới xương quay trái, di lệch"></textarea>
+    <label class="f" for="sTx">Can thiệp / điều trị</label>
+    <textarea id="sTx" rows="2" placeholder="VD: Nắn chỉnh, kết hợp xương bằng nẹp vít"></textarea>
+    <label class="f" for="sOut">Kết quả</label>
+    <textarea id="sOut" rows="2" placeholder="VD: Sau 8 tuần liền xương, vận động cổ tay gần bình thường"></textarea>
+    <label class="f" for="sMsg">Thông điệp muốn truyền tải <span class="req">*</span></label>
+    <textarea id="sMsg" rows="2" placeholder="VD: Người cao tuổi té chống tay cần chụp X-quang sớm, không tự nắn"></textarea>
+  </div>
+  <div id="sWarn"></div>
+  <div class="acts"><button class="btn pri grow" id="s4Go" type="button">Sang bước Claude xử lý</button></div>
+</section>
+
+<section id="v-5" hidden>
+  <h1>Bước 5 · Claude viết nháp</h1>
+  <div id="aiSend" class="okbox"></div>
+  <div class="acts">
+    <button class="btn pri grow" id="aiGo" type="button">Nhờ Claude xử lý</button>
+    <button class="btn" id="aiLocal" type="button">Tự soạn từ tóm tắt</button>
+  </div>
+  <div id="aiStat" class="note"></div>
+  <div id="aiOut"></div>
+  <div id="cardBox" hidden>
+    <h2>Thẻ tóm tắt ca bệnh</h2>
+    <p class="note">Khổ 4:5 cho Facebook/Instagram, có dấu “Đã được người bệnh đồng ý”. Sửa chữ bên dưới, thẻ cập nhật ngay.</p>
+    <img id="cardImg" class="cardprev" alt="Xem trước thẻ tóm tắt ca bệnh">
+    <label class="f" for="cdT">Tiêu đề thẻ</label><input type="text" id="cdT" maxlength="70">
+    <label class="f" for="cd1">Dòng 1</label><input type="text" id="cd1" maxlength="90">
+    <label class="f" for="cd2">Dòng 2</label><input type="text" id="cd2" maxlength="90">
+    <label class="f" for="cd3">Dòng 3</label><input type="text" id="cd3" maxlength="90">
+  </div>
+  <div class="acts"><button class="btn pri grow" id="s5Go" type="button" disabled>Sang bước duyệt</button></div>
+</section>
+
+<section id="v-6" hidden>
+  <h1>Bước 6 · Bác sĩ duyệt</h1>
+  <p class="lead">Không bài nào được xuất khi bác sĩ chưa duyệt. Sửa trực tiếp; hệ thống quét giọng quảng cáo và dấu hiệu lộ danh tính.</p>
+  <label class="f" for="rvText">Bài sẽ đăng</label>
+  <textarea id="rvText" rows="12"></textarea>
+  <div id="rvScan"></div>
+  <label class="f" for="rvCh">Kênh đăng (chỉ những kênh người bệnh cho phép)</label>
+  <select id="rvCh"></select>
+  <div id="rvExp"></div>
+  <label class="ck"><input type="checkbox" id="rv1"><span>Ảnh và bài <b>không còn thông tin định danh</b> (tên, mã BN, ngày, địa chỉ, mặt nếu phải che).</span></label>
+  <label class="ck"><input type="checkbox" id="rv2"><span>Bài <b>không mang giọng quảng cáo</b>: không giá, khuyến mãi, cam kết kết quả, lời cảm ơn, kêu gọi đặt lịch.</span></label>
+  <label class="ck"><input type="checkbox" id="rv3"><span>Tôi đã kiểm tra nội dung chuyên môn và <b>chịu trách nhiệm</b> về bài viết.</span></label>
+  <div class="acts"><button class="btn pri grow" id="rvOk" type="button" disabled>Duyệt bài</button></div>
+  <div id="rvDone" hidden></div>
+</section>
+</main>
+
+<div id="ed" class="modal" hidden role="dialog" aria-modal="true" aria-label="Che thông tin trên ảnh">
+  <div class="edbar"><b>Kéo ngón tay để vẽ ô đen</b><span id="edInfo"></span></div>
+  <div id="edWrap"><canvas id="edc"></canvas></div>
+  <div class="edtools">
+    <button class="btn" id="edUndo" type="button">Hoàn tác</button>
+    <button class="btn" id="edClear" type="button">Bỏ hết ô che</button>
+    <select id="edLabel" aria-label="Nhãn ảnh"></select>
+  </div>
+  <label class="ck" id="edFaceL"><input type="checkbox" id="edFace"><span>Đã che toàn bộ khuôn mặt (người bệnh yêu cầu)</span></label>
+  <label class="ck"><input type="checkbox" id="edOk"><span>Tôi đã kiểm tra, ảnh không còn thông tin định danh</span></label>
+  <div class="edtools">
+    <button class="btn" id="edCancel" type="button">Hủy</button>
+    <button class="btn pri" id="edSave" type="button" style="flex:1">Lưu ảnh đã ẩn danh</button>
+  </div>
+</div>
+
+<div id="dlg" class="modal" hidden><div class="dlg" role="dialog" aria-modal="true"><div id="dlgBody"></div><div class="acts" id="dlgActs"></div></div></div>
+<div id="toast" class="toast" hidden role="status"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const p2=n=>String(n).padStart(2,'0');
+const fmt=t=>{const d=new Date(t);return `${p2(d.getHours())}:${p2(d.getMinutes())} ${p2(d.getDate())}/${p2(d.getMonth()+1)}/${d.getFullYear()}`};
+const fmtD=t=>{const d=new Date(t);return `${p2(d.getDate())}/${p2(d.getMonth()+1)}/${d.getFullYear()}`};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+const SPECS=['Chấn thương chỉnh hình','Tim mạch','Tiêu hóa – Gan mật','Hô hấp','Thần kinh','Ung bướu','Nhi khoa','Sản phụ khoa','Da liễu','Răng hàm mặt','Tai mũi họng','Mắt','Chẩn đoán hình ảnh','Ngoại tổng quát','Nội tiết','Thận – Tiết niệu','Cơ xương khớp','Khác'];
+const STEPN=['Tạo ca','Đồng ý','Ảnh','Tóm tắt','Claude','Duyệt'];
+const CHANNELS=['Facebook','TikTok','YouTube','Website','Hội nghị khoa học','Tài liệu đào tạo'];
+const T={
+ purpose:'Tôi đã được giải thích mục đích: chia sẻ kiến thức y khoa trên kênh truyền thông của bác sĩ/bệnh viện, không nhằm quảng cáo.',
+ imaging:'Tôi đồng ý dùng ảnh chẩn đoán hình ảnh (X-quang, CT, MRI, siêu âm…) đã che toàn bộ thông tin cá nhân.',
+ clinical:'Ảnh lâm sàng / ảnh thật (vết thương, tổn thương, cơ thể):',
+ ba:'Tôi đồng ý dùng ảnh trước – sau điều trị.',
+ info:'Tôi đồng ý chia sẻ tuổi, giới và tóm tắt bệnh (không tên, không địa chỉ).',
+ channels:'Các kênh tôi cho phép đăng:',
+ duration:'Thời hạn đồng ý:',
+ withdraw:'Tôi biết mình có quyền rút lại đồng ý bất cứ lúc nào; khi đó bác sĩ sẽ gỡ các bài đã đăng.',
+ noimpact:'Tôi biết việc từ chối hay rút lại không ảnh hưởng đến việc khám chữa bệnh của tôi.',
+ ai:'Tôi đồng ý cho công cụ AI hỗ trợ viết bài xử lý ảnh đã ẩn danh (không kèm tên, không dùng để huấn luyện).'
+};
+const CLIN={mask:'Đồng ý, phải che mặt',nomask:'Đồng ý, không cần che mặt',no:'Không đồng ý'};
+const FOOT='Hình ảnh được sử dụng với sự đồng ý của người bệnh và đã được ẩn danh. Bài viết mang tính giáo dục sức khỏe, không thay thế việc khám và tư vấn trực tiếp.';
+
+/* ---------- storage: two separate stores ---------- */
+const mem={cases:new Map(),consents:new Map()};let idb=null;
+function openDB(){return new Promise(res=>{try{const r=indexedDB.open('ca-benh-an-toan',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('cases',{keyPath:'id'});d.createObjectStore('consents',{keyPath:'id'})};r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);r.onblocked=()=>res(null)}catch(e){res(null)}})}
+function put(st,o){mem[st].set(o.id,o);if(!idb)return;try{idb.transaction(st,'readwrite').objectStore(st).put(o)}catch(e){}}
+function del(st,id){mem[st].delete(id);if(!idb)return;try{idb.transaction(st,'readwrite').objectStore(st).delete(id)}catch(e){}}
+function all(st){return new Promise(res=>{if(!idb)return res([]);try{const r=idb.transaction(st).objectStore(st).getAll();r.onsuccess=()=>res(r.result||[]);r.onerror=()=>res([])}catch(e){res([])}})}
+
+let cur=null,view='home';
+const save=()=>{if(cur){cur.updatedAt=Date.now();put('cases',cur)}};
+const log=(c,m)=>{c.log.push({t:Date.now(),m})};
+
+/* ---------- capabilities (resolve later, may be null) ---------- */
+const cap=name=>{try{return window.claude?.use?Promise.race([window.claude.use(name),new Promise(r=>setTimeout(()=>r(null),6000))]).catch(()=>null):Promise.resolve(null)}catch(e){return Promise.resolve(null)}};
+let dlP=null,smP=null;
+const getDl=()=>dlP||(dlP=cap('downloads'));
+const getSm=()=>smP||(smP=cap('sample'));
+
+/* ---------- ui helpers ---------- */
+let tT;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tT);tT=setTimeout(()=>t.hidden=true,3200)}
+function dialog(html,buttons){return new Promise(res=>{$('#dlgBody').innerHTML=html;const a=$('#dlgActs');a.innerHTML='';buttons.forEach(([lab,val,cls])=>{const b=document.createElement('button');b.type='button';b.className='btn grow '+(cls||'');b.textContent=lab;b.onclick=()=>{$('#dlg').hidden=true;res(val)};a.appendChild(b)});$('#dlg').hidden=false})}
+const ask=(msg,ok='Đồng ý',cls='pri')=>dialog(`<p style="margin:0">${msg}</p>`,[['Hủy',false],[ok,true,cls]]);
+function d2b(u){const [h,b]=u.split(',');const mime=h.match(/:(.*?);/)[1];const s=atob(b);const a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return new Blob([a],{type:mime})}
+async function saveFile(name,dataUrl){const dl=await getDl();if(dl){try{await dl.save({filename:name,data:d2b(dataUrl)});toast('Đã gửi lệnh lưu '+name);return}catch(e){if(e&&e.code&&/declin|cancel/i.test(e.code+''))return}}
+ dialog(`<b>${esc(name)}</b><p class="note" style="margin:6px 0 0">Nhấn giữ ảnh để lưu vào máy hoặc chia sẻ cho người bệnh.</p><img src="${dataUrl}" alt="${esc(name)}">`,[['Đóng',true]])}
+async function copyText(t,el){try{await navigator.clipboard.writeText(t);toast('Đã chép bài viết')}catch(e){if(el){el.focus();el.select()}toast('Hãy chọn và chép thủ công')}}
+const loadImg=src=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src});
+async function fontsReady(){try{await Promise.all(['400 30px "Be Vietnam Pro"','600 30px "Be Vietnam Pro"','800 30px "Be Vietnam Pro"'].map(f=>document.fonts.load(f)))}catch(e){}}
+const FF='"Be Vietnam Pro",system-ui,sans-serif';
+function wrap(x,txt,X,Y,maxW,lh,draw=true){const out=[];for(const para of String(txt).split('\n')){let line='';for(const w of para.split(/\s+/).filter(Boolean)){const t=line?line+' '+w:w;if(x.measureText(t).width>maxW&&line){out.push(line);line=w}else line=t}out.push(line)}if(draw)out.forEach((l,i)=>x.fillText(l,X,Y+i*lh));return Y+out.length*lh}
+async function sha(s){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].slice(0,8).map(v=>v.toString(16).padStart(2,'0')).join('').toUpperCase().match(/.{4}/g).join('-')}catch(e){return ''}}
+const addMonths=(t,m)=>{const d=new Date(t);d.setMonth(d.getMonth()+m);return d.getTime()};
+
+/* ---------- step state ---------- */
+function doneArr(c){if(!c)return [0,0,0,0,0,0].map(()=>false);const s1=!!(c.code&&c.specialty&&c.doctor);const s2=s1&&!!c.scope&&!c.withdrawn;const s3=s2&&c.images.length>0&&c.images.every(i=>i.ok);const s4=s3&&!!(c.summary.dx&&c.summary.msg);const s5=s4&&!!c.post;const s6=s5&&!!c.review;return [s1,s2,s3,s4,s5,s6]}
+function canGo(n){if(n===1)return true;const d=doneArr(cur);return d[n-2]}
+function go(n){if(n!=='home'&&!canGo(n)){const d=doneArr(cur);if(cur&&cur.withdrawn&&n>=3)toast('Người bệnh đã rút đồng ý. Các bước sau bị khóa.');else{const k=d.indexOf(false)+1;toast(`Hoàn tất bước ${k} · ${STEPN[k-1]} trước`)}return}view=n;render();scrollTo(0,0)}
+function renderRail(){const d=doneArr(cur);$('#steps').innerHTML=STEPN.map((s,i)=>{const n=i+1;const cls=view===n?'now':d[i]?'done':canGo(n)?'':'lock';return `<li><button type="button" class="${cls}" data-go="${n}" aria-label="Bước ${n}: ${s}${canGo(n)?'':' (đang khóa)'}"${view===n?' aria-current="step"':''}><i>${d[i]&&view!==n?'✓':n}</i><span>${s}</span></button></li>`}).join('');$('#barFill').style.width=(d.filter(Boolean).length/6*100)+'%'}
+function render(){$$('main>section').forEach(s=>s.hidden=s.id!=='v-'+view);const inCase=view!=='home';$('#rail').hidden=!inCase;$('#toHome').hidden=!inCase;$('#hdCode').hidden=!(inCase&&cur);if(cur)$('#hdCode').textContent=cur.code;if(inCase)renderRail();({home:rHome,1:r1,2:r2,3:r3,4:r4,5:r5,6:r6})[view]()}
+
+/* ---------- home ---------- */
+function statusOf(c){const d=doneArr(c);if(c.withdrawn)return 'Đã rút đồng ý';if(d[5])return 'Đã duyệt';const k=d.indexOf(false)+1;return `Đang ở bước ${k}/6 · ${STEPN[k-1]}`}
+function expired(c){return c.scope&&c.scope.expiresAt&&Date.now()>c.scope.expiresAt}
+function rHome(){const list=[...mem.cases.values()].sort((a,b)=>b.createdAt-a.createdAt);const el=$('#caseList');
+ if(!list.length){el.innerHTML='<div class="empty">Chưa có ca nào. Bấm “Tạo ca mới” để bắt đầu.</div>';return}
+ el.innerHTML=list.map(c=>{const posted=(c.posted||[]);const need=(c.withdrawn||expired(c))&&posted.length&&!c.takedownAt;
+  return `<article class="case"><div class="hd"><b>${esc(c.code)}</b><span class="tag ${c.review&&!c.withdrawn?'g':''}">${esc(statusOf(c))}</span></div>
+  <div class="sub">${esc(c.specialty)} · ${esc(c.doctor)} · tạo ${fmtD(c.createdAt)}${posted.length?' · đã đăng: '+esc([...new Set(posted.map(p=>p.ch))].join(', ')):''}</div>
+  ${need?`<div class="flag">Cần gỡ bài trên: ${esc([...new Set(posted.map(p=>p.ch))].join(', '))} (${c.withdrawn?'người bệnh rút đồng ý '+fmt(c.withdrawn):'hết hạn đồng ý'})<br><button class="btn" data-act="takedown" data-id="${esc(c.id)}" type="button">Đã gỡ xong</button></div>`:''}
+  ${!c.withdrawn&&expired(c)&&!need?'<div class="warnbox">Đồng ý đã hết hạn. Không đăng thêm.</div>':''}
+  <div class="acts"><button class="btn pri" data-act="open" data-id="${esc(c.id)}" type="button">Mở ca</button>${c.scope&&!c.withdrawn?`<button class="btn warn" data-act="withdraw" data-id="${esc(c.id)}" type="button">Người bệnh rút đồng ý</button>`:''}<button class="btn warn" data-act="delete" data-id="${esc(c.id)}" type="button">Xóa ca</button></div>
+  <details><summary>Nhật ký (${c.log.length})</summary><ul class="log">${c.log.slice().reverse().map(l=>`<li><time>${fmt(l.t)}</time>${esc(l.m)}</li>`).join('')}</ul></details></article>`}).join('')}
+async function withdraw(c){if(!await ask(`Ghi nhận <b>${esc(c.code)}</b>: người bệnh rút lại đồng ý? Các bước sau sẽ bị khóa${(c.posted||[]).length?' và ca được gắn cờ đỏ “cần gỡ bài”':''}.`,'Ghi nhận rút đồng ý','warn'))return;
+ c.withdrawn=Date.now();const k=mem.consents.get(c.id);if(k){k.withdrawnAt=c.withdrawn;put('consents',k)}log(c,'Người bệnh rút đồng ý'+((c.posted||[]).length?' → cần gỡ bài':''));c.updatedAt=Date.now();put('cases',c);render()}
+$('#caseList').addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const c=mem.cases.get(b.dataset.id);if(!c)return;const a=b.dataset.act;
+ if(a==='open'){cur=c;const d=doneArr(c);go(c.withdrawn?2:Math.min(6,(d.indexOf(false)+1)||6))}
+ else if(a==='withdraw')withdraw(c);
+ else if(a==='takedown'){c.takedownAt=Date.now();log(c,'Bác sĩ xác nhận đã gỡ bài');put('cases',c);rHome()}
+ else if(a==='delete'){if(await ask(`Xóa vĩnh viễn ca <b>${esc(c.code)}</b>, gồm hồ sơ đồng ý và ảnh trên máy này? ${(c.posted||[]).length?'Bài đã đăng phải được gỡ riêng trên từng kênh.':''}`,'Xóa vĩnh viễn','warn')){del('cases',c.id);del('consents',c.id);if(cur&&cur.id===c.id)cur=null;rHome();toast('Đã xóa ca '+c.code)}}});
+$('#newCase').onclick=()=>{cur=null;resetForms();go(1)};
+$('#toHome').onclick=()=>go('home');
+$('#steps').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(+b.dataset.go)});
+
+/* ---------- step 1 ---------- */
+$('#spec').innerHTML+=SPECS.map(s=>`<option>${s}</option>`).join('');
+function nextCode(){const y=new Date().getFullYear();let n=LS.get('cba.seq.'+y,0);for(const c of mem.cases.values()){const m=String(c.code).match(/^CA-(\d{4})-(\d+)$/);if(m&&+m[1]===y)n=Math.max(n,+m[2])}return {y,n:n+1}}
+function r1(){const docs=LS.get('cba.docs',[]);$('#docList').innerHTML=docs.map(d=>`<option value="${esc(d)}">`).join('');
+ if(cur){$('#s1Code').textContent=cur.code;$('#spec').value=cur.specialty;$('#docName').value=cur.doctor;$('#s1Go').textContent='Lưu và tiếp tục'}
+ else{const {y,n}=nextCode();$('#s1Code').textContent=`CA-${y}-${String(n).padStart(4,'0')}`;$('#spec').value=LS.get('cba.lastSpec','');$('#docName').value=docs[0]||'';$('#s1Go').textContent='Tạo ca và sang bước đồng ý'}}
+$('#s1Go').onclick=()=>{const sp=$('#spec').value,dn=$('#docName').value.trim();if(!sp||!dn){toast('Chọn chuyên khoa và nhập tên bác sĩ');return}
+ LS.set('cba.lastSpec',sp);LS.set('cba.docs',[dn,...LS.get('cba.docs',[]).filter(d=>d!==dn)].slice(0,8));
+ if(!cur){const {y,n}=nextCode();LS.set('cba.seq.'+y,n);cur={id:uid(),code:`CA-${y}-${String(n).padStart(4,'0')}`,specialty:sp,doctor:dn,createdAt:Date.now(),scope:null,images:[],summary:{},ai:null,post:'',review:null,withdrawn:null,posted:[],log:[]};log(cur,`Tạo ca (${sp}, ${dn})`);resetForms()}
+ else{if(cur.specialty!==sp||cur.doctor!==dn)log(cur,'Sửa chuyên khoa/bác sĩ');cur.specialty=sp;cur.doctor=dn}
+ save();go(2)};
+
+/* ---------- step 2: consent ---------- */
+const ck=(k,req)=>`<label class="ck"><input type="checkbox" id="ck_${k}"><span>${T[k]}${req?' <span class="req">(bắt buộc)</span>':''}</span></label>`;
+$('#ckList').innerHTML=ck('purpose',1)+ck('imaging')+
+ `<div class="ck" style="display:block;cursor:default"><span>${T.clinical}</span><div class="opts">${Object.entries(CLIN).map(([v,l])=>`<label class="opt"><input type="radio" name="clin" value="${v}"> ${l}</label>`).join('')}</div></div>`+
+ ck('ba')+ck('info')+
+ `<div class="ck" style="display:block;cursor:default"><span>${T.channels} <span class="req">(chọn ít nhất 1)</span></span><div class="opts">${CHANNELS.map(c=>`<label class="opt"><input type="checkbox" name="ch" value="${c}"> ${c}</label>`).join('')}</div></div>`+
+ `<div class="ck" style="display:block;cursor:default"><span>${T.duration}</span><div class="opts"><label class="opt"><input type="radio" name="dur" value="months"> Trong <input type="number" id="durM" min="1" max="120" inputmode="numeric" style="width:76px;min-height:36px;padding:4px 8px" aria-label="Số tháng"> tháng</label><label class="opt"><input type="radio" name="dur" value="until"> Đến khi tôi rút lại</label></div></div>`+
+ ck('withdraw',1)+ck('noimpact',1)+ck('ai');
+$('#durM').addEventListener('focus',()=>{$('[name=dur][value=months]').checked=true});
+
+/* signature pad: pointer events, no library */
+const sig=$('#sig');let sx=null,strokes=0,drawing=false,last=null,sigW=0;
+function sizeSig(keep){const r=sig.getBoundingClientRect();if(!r.width)return;const prev=keep&&strokes?sig.toDataURL():null;const dpr=Math.max(1,devicePixelRatio||1);sig.width=Math.round(r.width*dpr);sig.height=Math.round(r.height*dpr);sx=sig.getContext('2d');sx.setTransform(dpr,0,0,dpr,0,0);sx.lineWidth=2.6;sx.lineCap='round';sx.lineJoin='round';sx.strokeStyle='#0b1510';sx.fillStyle='#0b1510';sigW=r.width;
+ if(prev){loadImg(prev).then(i=>sx.drawImage(i,0,0,r.width,r.height))}else{strokes=0;$('#sigHint').hidden=false}}
+const sigRO=new ResizeObserver(()=>{const w=sig.getBoundingClientRect().width;if(w&&Math.abs(w-sigW)>1)sizeSig(true)});sigRO.observe(sig);
+const spt=e=>{const r=sig.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}};
+sig.addEventListener('pointerdown',e=>{if(!sx)sizeSig();e.preventDefault();drawing=true;try{sig.setPointerCapture(e.pointerId)}catch(_){}last=spt(e);sx.beginPath();sx.arc(last.x,last.y,1.3,0,Math.PI*2);sx.fill();strokes++;$('#sigHint').hidden=true});
+sig.addEventListener('pointermove',e=>{if(!drawing)return;e.preventDefault();const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];for(const ev of (evs.length?evs:[e])){const p=spt(ev);sx.beginPath();sx.moveTo(last.x,last.y);sx.lineTo(p.x,p.y);sx.stroke();last=p}});
+['pointerup','pointercancel','pointerleave'].forEach(t=>sig.addEventListener(t,()=>{drawing=false}));
+$('#sigClear').onclick=()=>{sizeSig(false)};
+
+function age(){const y=+$('#pYear').value;return y>1900?new Date().getFullYear()-y:null}
+function syncSigner(){const a=age();const minor=a!==null&&a<15;$('#minorNote').hidden=!minor;$('#sgSelf').disabled=minor;if(minor){$('#sgRep').checked=true;if(!$('#repReason').value)$('#repReason').value='Người bệnh dưới 15 tuổi'}$('#repBox').hidden=!$('#sgRep').checked}
+['input','change'].forEach(t=>{$('#pYear').addEventListener(t,syncSigner)});$$('[name=signer]').forEach(r=>r.addEventListener('change',syncSigner));
+
+function resetForms(){$$('#cForm input[type=checkbox],#cForm input[type=radio]').forEach(i=>{i.checked=false;i.disabled=false});$$('#cForm input[type=text],#cForm input[type=number]').forEach(i=>i.value='');$('#repReason').value='';$('#repBox').hidden=true;$('#minorNote').hidden=true;$('#cMiss').hidden=true;strokes=0;if(sx)sizeSig(false);$('#cForm').dataset.case='';
+ ['sAge','sSex','sDx','sTx','sOut','sMsg'].forEach(id=>$('#'+id).value='');$('#aiOut').innerHTML='';$('#aiStat').textContent='';$('#cardBox').hidden=true;$('#rvDone').hidden=true}
+
+function readConsent(){const v=k=>$('#ck_'+k).checked;const clin=($('[name=clin]:checked')||{}).value||'';const ch=$$('[name=ch]:checked').map(i=>i.value);const dt=($('[name=dur]:checked')||{}).value||'';const dm=+$('#durM').value;const signer=($('[name=signer]:checked')||{}).value||'';
+ return {purpose:v('purpose'),imaging:v('imaging'),clinical:clin,ba:v('ba'),info:v('info'),channels:ch,duration:dt==='months'?{type:'months',months:dm}:dt?{type:'until'}:null,withdraw:v('withdraw'),noimpact:v('noimpact'),ai:v('ai'),patientName:$('#pName').value.trim(),birthYear:+$('#pYear').value||null,signer,repReason:$('#repReason').value,repName:$('#repName').value.trim(),repRelation:$('#repRel').value.trim()}}
+$('#cSign').onclick=async()=>{const k=readConsent(),m=[];const a=age();
+ if(!k.purpose)m.push('Mục đích chia sẻ kiến thức');if(!k.clinical)m.push('Chọn một lựa chọn cho ảnh lâm sàng');if(!k.imaging&&k.clinical!=='mask'&&k.clinical!=='nomask')m.push('Chưa cho phép loại ảnh nào: không thể làm bài có ảnh');
+ if(!k.channels.length)m.push('Ít nhất một kênh được phép');if(!k.duration)m.push('Thời hạn đồng ý');else if(k.duration.type==='months'&&!(k.duration.months>=1&&k.duration.months<=120))m.push('Số tháng từ 1 đến 120');
+ if(!k.withdraw)m.push('Biết quyền rút lại đồng ý');if(!k.noimpact)m.push('Biết từ chối không ảnh hưởng điều trị');
+ if(!k.patientName)m.push('Họ tên người bệnh');if(!k.birthYear||k.birthYear<1900||k.birthYear>new Date().getFullYear())m.push('Năm sinh hợp lệ');
+ if(!k.signer)m.push('Chọn người ký');if(a!==null&&a<15&&k.signer!=='rep')m.push('Dưới 15 tuổi: người đại diện phải ký');
+ if(k.signer==='rep'&&(!k.repReason||!k.repName||!k.repRelation))m.push('Lý do, họ tên và quan hệ của người đại diện');
+ if(!strokes)m.push('Chữ ký tay');
+ const box=$('#cMiss');if(m.length){box.innerHTML='<b>Còn thiếu:</b><ul>'+m.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>';box.hidden=false;box.scrollIntoView({block:'center',behavior:'smooth'});return}
+ box.hidden=true;const t=Date.now();k.id=cur.id;k.code=cur.code;k.doctor=cur.doctor;k.specialty=cur.specialty;k.signature=sig.toDataURL('image/png');k.signedAt=t;k.verify=await sha(JSON.stringify({...k,signature:k.signature.length+':'+k.signature.slice(-64)}));
+ put('consents',k);
+ cur.scope={imaging:k.imaging,clinical:k.clinical,ba:k.ba,info:k.info,ai:k.ai,channels:k.channels,duration:k.duration,signedAt:t,signer:k.signer,relation:k.signer==='rep'?k.repRelation:'',expiresAt:k.duration.type==='months'?addMonths(t,k.duration.months):null,verify:k.verify};
+ log(cur,k.signer==='rep'?`Người đại diện (${k.repRelation}) ký đồng ý`:'Người bệnh tự ký đồng ý');save();toast('Đã ký. Phạm vi đồng ý đã khóa.');r2();renderRail()};
+
+function scopeChips(s){const c=(ok,t)=>`<span class="chip ${ok?'y':'n'}">${ok?'✓':'✕'} ${esc(t)}</span>`;
+ return `<div class="chips">${c(s.imaging,'Chẩn đoán hình ảnh')}${c(s.clinical!=='no','Ảnh lâm sàng'+(s.clinical==='mask'?' (che mặt)':s.clinical==='nomask'?' (không che mặt)':''))}${c(s.ba,'Trước – sau')}${c(s.info,'Tuổi, giới, tóm tắt')}${c(s.ai,'AI xử lý ảnh ẩn danh')}</div>
+ <div class="chips">${CHANNELS.map(ch=>c(s.channels.includes(ch),ch)).join('')}</div>
+ <p class="note" style="margin:4px 0">Thời hạn: ${s.duration.type==='months'?`${s.duration.months} tháng, đến ${fmtD(s.expiresAt)}`:'đến khi người bệnh rút lại'} · Ký lúc ${fmt(s.signedAt)} · ${s.signer==='rep'?'Người đại diện ký ('+esc(s.relation)+')':'Người bệnh tự ký'}${s.verify?' · Mã kiểm chứng '+esc(s.verify):''}</p>`}
+function r2(){const done=!!cur.scope;$('#cForm').hidden=done;$('#cDone').hidden=!done;
+ if(!done){if($('#cForm').dataset.case!==cur.id){resetForms();$('#cForm').dataset.case=cur.id}requestAnimationFrame(()=>{if(!strokes)sizeSig(false)});return}
+ const s=cur.scope;$('#cDone').innerHTML=(cur.withdrawn?`<div class="flag">Người bệnh đã rút đồng ý lúc ${fmt(cur.withdrawn)}. Không dùng ảnh, không đăng thêm.${(cur.posted||[]).length&&!cur.takedownAt?' Cần gỡ các bài đã đăng.':''}</div>`:
+ `<div class="seal"><svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M13 22.5l6 6 12-13" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>Đã có đồng ý hợp lệ</b>Phạm vi bên dưới quyết định loại ảnh được tải lên.</div></div>`)+
+ `<div class="panel">${scopeChips(s)}<p class="note" style="margin:8px 0 0">Hồ sơ đồng ý (họ tên, năm sinh, chữ ký) lưu ở kho riêng, tách khỏi ảnh và bài viết.</p></div>
+ <div class="acts"><button class="btn grow" id="cPng" type="button">Xuất phiếu đồng ý (PNG)</button>${cur.withdrawn?'':`<button class="btn warn" id="cWd" type="button">Người bệnh rút đồng ý</button><button class="btn pri grow" id="s2Go" type="button">Sang bước tải ảnh</button>`}</div>`;
+ $('#cPng').onclick=exportConsent;if(!cur.withdrawn){$('#cWd').onclick=()=>withdraw(cur);$('#s2Go').onclick=()=>go(3)}}
+
+async function exportConsent(){const k=mem.consents.get(cur.id);if(!k){toast('Không tìm thấy hồ sơ đồng ý trên máy này');return}await fontsReady();
+ const W=1240,P=80,cw=W-2*P,c=document.createElement('canvas');c.width=W;c.height=4200;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,c.height);x.textBaseline='top';
+ x.fillStyle='#00875a';x.fillRect(0,0,W,16);let y=56;
+ x.fillStyle='#0b1510';x.font=`800 40px ${FF}`;y=wrap(x,'PHIẾU ĐỒNG Ý SỬ DỤNG HÌNH ẢNH VÀ THÔNG TIN CA BỆNH',P,y,cw,50);
+ x.font=`400 26px ${FF}`;x.fillStyle='#4b5a53';y=wrap(x,'Cho mục đích truyền thông giáo dục sức khỏe, chia sẻ kiến thức y khoa',P,y+6,cw,36)+24;
+ const row=(l,v)=>{x.font=`600 26px ${FF}`;x.fillStyle='#4b5a53';x.fillText(l,P,y);x.font=`400 28px ${FF}`;x.fillStyle='#0b1510';y=wrap(x,v,P+300,y,cw-300,38)+8};
+ row('Mã ca',k.code);row('Chuyên khoa',k.specialty);row('Bác sĩ giải thích',k.doctor);row('Người bệnh',`${k.patientName}, năm sinh ${k.birthYear}`);
+ row('Người ký',k.signer==='rep'?`${k.repName} (${k.repRelation}) — ${k.repReason}`:'Người bệnh tự ký');
+ y+=10;x.fillStyle='#d3dfd8';x.fillRect(P,y,cw,2);y+=28;
+ const box=(on,txt)=>{x.strokeStyle='#0b1510';x.lineWidth=3;x.strokeRect(P,y+4,30,30);if(on){x.strokeStyle='#00875a';x.lineWidth=5;x.beginPath();x.moveTo(P+6,y+19);x.lineTo(P+13,y+28);x.lineTo(P+26,y+9);x.stroke()}x.font=`400 28px ${FF}`;x.fillStyle='#0b1510';y=wrap(x,txt,P+50,y,cw-50,40)+14};
+ box(k.purpose,T.purpose);box(k.imaging,T.imaging);box(k.clinical!=='no',`${T.clinical} ${CLIN[k.clinical]}`);box(k.ba,T.ba);box(k.info,T.info);
+ box(k.channels.length>0,`${T.channels} ${k.channels.join(', ')}`);box(true,`${T.duration} ${k.duration.type==='months'?`${k.duration.months} tháng (đến ${fmtD(addMonths(k.signedAt,k.duration.months))})`:'đến khi tôi rút lại'}`);
+ box(k.withdraw,T.withdraw);box(k.noimpact,T.noimpact);box(k.ai,T.ai);
+ y+=16;x.font=`600 26px ${FF}`;x.fillStyle='#4b5a53';x.fillText('Chữ ký',P,y);y+=40;
+ const si=await loadImg(k.signature);const sh=200,sw=Math.min(cw*.6,si.width*(sh/si.height));x.drawImage(si,P,y,sw,sh);y+=sh+4;x.fillStyle='#9fb3a9';x.fillRect(P,y,cw*.6,2);y+=14;
+ x.font=`400 26px ${FF}`;x.fillStyle='#0b1510';y=wrap(x,`Ký lúc ${fmt(k.signedAt)} trên thiết bị của bác sĩ phụ trách.${k.verify?' Mã kiểm chứng: '+k.verify:''}`,P,y,cw,36)+24;
+ if(k.withdrawnAt){x.fillStyle='#b3261e';x.font=`800 30px ${FF}`;y=wrap(x,`ĐÃ RÚT ĐỒNG Ý LÚC ${fmt(k.withdrawnAt)}`,P,y,cw,40)+16}
+ x.font=`400 22px ${FF}`;x.fillStyle='#4b5a53';y=wrap(x,'Người bệnh có thể rút lại đồng ý bất cứ lúc nào bằng cách báo cho bác sĩ phụ trách; bài đã đăng sẽ được gỡ. Hình ảnh chỉ được dùng sau khi đã che toàn bộ thông tin định danh.',P,y,cw,32)+P;
+ const o=document.createElement('canvas');o.width=W;o.height=y;o.getContext('2d').drawImage(c,0,0);saveFile(`phieu-dong-y-${k.code}.png`,o.toDataURL('image/png'))}
+
+/* ---------- step 3: images ---------- */
+const TYPES=[{k:'imaging',n:'Chẩn đoán hình ảnh',d:'X-quang, CT, MRI, siêu âm · JPG/PNG'},{k:'clinical',n:'Ảnh lâm sàng',d:'Ảnh thật vết thương, tổn thương · JPG/PNG'}];
+const allowed=(s,k)=>k==='imaging'?!!s.imaging:s.clinical==='mask'||s.clinical==='nomask';
+let pendingType='';
+function r3(){const s=cur.scope;
+ $('#types').innerHTML=TYPES.map(t=>allowed(s,t.k)?`<button type="button" class="type" data-type="${t.k}"><b>+ ${t.n}</b><small>${t.d}${t.k==='clinical'&&s.clinical==='mask'?' · bắt buộc che mặt':''}</small></button>`:`<div class="type off" aria-disabled="true"><b>🔒 ${t.n}</b><small>Người bệnh không cho phép</small></div>`).join('');
+ const lab=i=>s.ba?`<select data-lab="${esc(i.id)}" aria-label="Nhãn"><option value="">Chọn nhãn</option><option${i.label==='Trước'?' selected':''}>Trước</option><option${i.label==='Sau'?' selected':''}>Sau</option></select>`:'';
+ $('#imgs').innerHTML=cur.images.map(i=>`<div class="im"><div class="ph"><img src="${i.data}" alt="Ảnh đã ẩn danh"></div><div class="meta"><div class="row"><span class="tag g">${i.type==='imaging'?'Chẩn đoán HA':'Lâm sàng'}</span>${s.ba?'':'<span class="tag g">Ảnh ca</span>'}<span class="tag g">Đã xóa EXIF · ${i.rects} ô che</span></div>${lab(i)}<div class="row"><button class="btn" data-edit="${esc(i.id)}" type="button">Che thêm</button><button class="btn warn" data-del="${esc(i.id)}" type="button">Xóa</button></div></div></div>`).join('')||'<div class="empty" style="grid-column:1/-1">Chưa có ảnh. Chọn loại ảnh ở trên.</div>';
+ if(s.ba)$('#imgs').insertAdjacentHTML('afterbegin','<p class="note" style="grid-column:1/-1;margin:0">Người bệnh cho phép ảnh trước – sau: gắn nhãn Trước/Sau cho từng ảnh.</p>')}
+$('#types').addEventListener('click',e=>{const b=e.target.closest('[data-type]');if(!b)return;pendingType=b.dataset.type;$('#file').value='';$('#file').click()});
+$('#file').addEventListener('change',async()=>{const f=$('#file').files[0];if(!f||!pendingType||!cur||!cur.scope||!allowed(cur.scope,pendingType))return;
+ if(!/^image\/(jpeg|png)$/.test(f.type)&&!/\.(jpe?g|png)$/i.test(f.name)){toast(/\.dcm$/i.test(f.name)?'DICOM sẽ hỗ trợ ở bản sau. Hãy xuất JPG/PNG từ PACS.':'Bản này chỉ nhận JPG hoặc PNG');return}
+ try{const c=await loadClean(f);openEditor(c,pendingType,null,'')}catch(e){toast('Không đọc được ảnh này')}});
+async function loadClean(file){let src,u;try{src=await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){u=URL.createObjectURL(file);src=await loadImg(u)}
+ const W0=src.width||src.naturalWidth,H0=src.height||src.naturalHeight,k=Math.min(1,2400/Math.max(W0,H0));const c=document.createElement('canvas');c.width=Math.round(W0*k);c.height=Math.round(H0*k);const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,c.width,c.height);x.drawImage(src,0,0,c.width,c.height);if(u)URL.revokeObjectURL(u);if(src.close)src.close();return c}
+$('#imgs').addEventListener('click',async e=>{const ed=e.target.closest('[data-edit]'),dl=e.target.closest('[data-del]');
+ if(ed){const i=cur.images.find(v=>v.id===ed.dataset.edit);const im=await loadImg(i.data);const c=document.createElement('canvas');c.width=im.width;c.height=im.height;c.getContext('2d').drawImage(im,0,0);openEditor(c,i.type,i.id,i.label)}
+ if(dl&&await ask('Xóa ảnh này khỏi ca?','Xóa','warn')){cur.images=cur.images.filter(v=>v.id!==dl.dataset.del);log(cur,'Xóa một ảnh');save();r3();renderRail()}});
+$('#imgs').addEventListener('change',e=>{const s=e.target.closest('[data-lab]');if(!s)return;const i=cur.images.find(v=>v.id===s.dataset.lab);i.label=s.value;i.ok=!!s.value;save();renderRail()});
+$('#s3Go').onclick=()=>{if(!cur.images.length){toast('Thêm ít nhất một ảnh đã ẩn danh');return}if(cur.scope.ba&&cur.images.some(i=>!i.label)){toast('Gắn nhãn Trước/Sau cho mọi ảnh');return}go(4)};
+
+/* redaction editor */
+let ed=null;const edc=$('#edc');
+function openEditor(base,type,imgId,label){ed={base,type,imgId,rects:[],drag:null,prevRects:imgId?(cur.images.find(i=>i.id===imgId)||{}).rects||0:0};$('#edOk').checked=false;$('#edFace').checked=false;$('#edFaceL').hidden=!(type==='clinical'&&cur.scope.clinical==='mask');
+ const sel=$('#edLabel');if(cur.scope.ba){sel.hidden=false;sel.innerHTML=`<option value="">Nhãn: chọn Trước/Sau</option><option${label==='Trước'?' selected':''}>Trước</option><option${label==='Sau'?' selected':''}>Sau</option>`}else sel.hidden=true;
+ $('#edInfo').textContent=`${base.width}×${base.height} px · đã vẽ lại, không còn EXIF/GPS`;$('#ed').hidden=false;document.body.style.overflow='hidden';edc.width=base.width;edc.height=base.height;requestAnimationFrame(()=>{fitEd();drawEd()})}
+function fitEd(){if(!ed)return;const r=$('#edWrap').getBoundingClientRect();const s=Math.min(r.width/edc.width,r.height/edc.height);edc.style.width=Math.floor(edc.width*s)+'px';edc.style.height=Math.floor(edc.height*s)+'px'}
+const edRO=new ResizeObserver(()=>fitEd());edRO.observe($('#edWrap'));
+const nrm=d=>({x:Math.min(d.x0,d.x1),y:Math.min(d.y0,d.y1),w:Math.abs(d.x1-d.x0),h:Math.abs(d.y1-d.y0)});
+function drawEd(){const x=edc.getContext('2d');x.drawImage(ed.base,0,0);x.fillStyle='#000';for(const r of ed.rects)x.fillRect(r.x,r.y,r.w,r.h);if(ed.drag){const r=nrm(ed.drag);x.fillStyle='rgba(0,0,0,.8)';x.fillRect(r.x,r.y,r.w,r.h);x.strokeStyle='#ff6b8b';x.lineWidth=Math.max(2,edc.width/250);x.strokeRect(r.x,r.y,r.w,r.h)}}
+const ept=e=>{const r=edc.getBoundingClientRect();return {x:(e.clientX-r.left)*edc.width/r.width,y:(e.clientY-r.top)*edc.height/r.height}};
+let raf=0;
+edc.addEventListener('pointerdown',e=>{e.preventDefault();try{edc.setPointerCapture(e.pointerId)}catch(_){}const p=ept(e);ed.drag={x0:p.x,y0:p.y,x1:p.x,y1:p.y}});
+edc.addEventListener('pointermove',e=>{if(!ed||!ed.drag)return;e.preventDefault();const p=ept(e);ed.drag.x1=p.x;ed.drag.y1=p.y;if(!raf)raf=requestAnimationFrame(()=>{raf=0;drawEd()})});
+const endDrag=()=>{if(!ed||!ed.drag)return;const r=nrm(ed.drag);const min=edc.width/edc.getBoundingClientRect().width*8;if(r.w>min&&r.h>min)ed.rects.push(r);ed.drag=null;drawEd()};
+edc.addEventListener('pointerup',endDrag);edc.addEventListener('pointercancel',endDrag);
+$('#edUndo').onclick=()=>{ed.rects.pop();drawEd()};
+$('#edClear').onclick=()=>{ed.rects=[];drawEd()};
+const closeEd=()=>{$('#ed').hidden=true;document.body.style.overflow='';ed=null};
+$('#edCancel').onclick=closeEd;
+$('#edSave').onclick=async()=>{const lab=cur.scope.ba?$('#edLabel').value:'Ca';
+ if(cur.scope.ba&&!lab){toast('Chọn nhãn Trước hoặc Sau');return}
+ if(!$('#edFaceL').hidden&&!$('#edFace').checked){toast('Người bệnh yêu cầu che mặt: hãy che và xác nhận');return}
+ if(!$('#edOk').checked){toast('Hãy tích xác nhận đã kiểm tra ảnh');return}
+ if(!ed.rects.length&&!ed.prevRects&&!await ask('Bạn chưa che vùng nào. Chắc chắn ảnh không có tên, mã BN, ngày, tên bệnh viện hay khuôn mặt?','Ảnh đã sạch'))return;
+ ed.drag=null;drawEd();const data=edc.toDataURL('image/jpeg',.92);const n=ed.prevRects+ed.rects.length;
+ if(ed.imgId){const i=cur.images.find(v=>v.id===ed.imgId);i.data=data;i.rects=n;i.label=lab;i.ok=true;log(cur,'Che thêm trên một ảnh')}
+ else{cur.images.push({id:uid(),type:ed.type,label:lab,data,rects:n,ok:true,at:Date.now(),w:edc.width,h:edc.height});log(cur,`Thêm ảnh ${ed.type==='imaging'?'chẩn đoán hình ảnh':'lâm sàng'}${cur.scope.ba?' ('+lab+')':''}: ẩn danh trên máy, ${n} ô che`)}
+ save();closeEd();r3();renderRail();toast('Đã lưu ảnh đã ẩn danh')};
+
+/* ---------- step 4: summary ---------- */
+const ID=[[/(?<!\d)\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{2,4}(?!\d)/gu,'Ngày cụ thể'],[/(?<!\d)(?:0|\+84)\d{8,10}(?!\d)/gu,'Số điện thoại'],[/mã\s*(?:bn|bệnh\s*nhân|hồ\s*sơ|y\s*tế)|(?<![\p{L}])pid(?![\p{L}])|số\s*bệnh\s*án|bhyt|cccd|cmnd/giu,'Mã định danh'],[/(?<![\p{L}])(?:ông|Ông|bà|Bà|anh|Anh|chị|Chị|cô|Cô|chú|Chú|bé|Bé|cháu|Cháu)\s+\p{Lu}\p{Ll}+/gu,'Có thể là tên người'],[/(?:phường|Phường|xã|Xã|quận|Quận|huyện|Huyện|thôn|Thôn|ấp|Ấp)\s+\p{Lu}/gu,'Địa chỉ'],[/(?:bệnh\s*viện|Bệnh\s*viện|BV)\s+\p{Lu}/gu,'Tên bệnh viện']];
+const AD=[[/giá\s*(?:chỉ|từ|gốc|ưu\s*đãi|sốc|rẻ|\d)/giu,'Nêu giá'],[/\d[\d.,]*\s*(?:k|đ|đồng|vnđ|vnd|nghìn|ngàn|triệu)(?![\p{L}])/giu,'Số tiền'],[/khuyến\s*mãi|ưu\s*đãi|giảm\s*giá|giảm\s*\d+\s*%|miễn\s*phí|quà\s*tặng|voucher/giu,'Khuyến mãi'],[/cam\s*kết|(?:đảm|bảo)\s*bảo\s*(?:khỏi|hiệu\s*quả)|khỏi\s*hẳn|khỏi\s*hoàn\s*toàn|100\s*%|không\s*tái\s*phát|vĩnh\s*viễn|tuyệt\s*đối|thần\s*kỳ|thần\s*tốc|hiệu\s*quả\s*ngay/giu,'Hứa hẹn kết quả'],[/tốt\s*nhất|số\s*1(?!\d)|hàng\s*đầu|duy\s*nhất|đỉnh\s*cao/giu,'So sánh tuyệt đối'],[/đặt\s*lịch|đăng\s*ký\s*ngay|liên\s*hệ\s*ngay|gọi\s*ngay|hotline|inbox|nhắn\s*tin\s*ngay|đến\s*khám\s*ngay|bấm\s*vào\s*link/giu,'Kêu gọi đặt lịch, liên hệ'],[/cảm\s*ơn\s*bác\s*sĩ|cảm\s*ơn\s*bệnh\s*viện|lời\s*cảm\s*ơn|bệnh\s*nhân\s*chia\s*sẻ/giu,'Lời chứng thực']];
+function scan(text,rules){const out=[];for(const [re,lab] of rules){re.lastIndex=0;for(const m of String(text).matchAll(re))out.push({lab,txt:m[0]})}return out}
+const hitsHtml=(h,cls)=>h.map(v=>`<li><b>${esc(v.lab)}:</b> <span class="hit">${esc(v.txt)}</span></li>`).join('');
+function r4(){const s=cur.summary,sc=cur.scope;$('#infoBox').hidden=!sc.info;$('#noInfo').hidden=sc.info;['sAge','sSex','sDx','sTx','sOut','sMsg'].forEach(id=>{$('#'+id).value=s[id.slice(1).toLowerCase()]||''});warn4()}
+function warn4(){const s=cur.summary;const h=scan([s.dx,s.tx,s.out,s.msg].join('\n'),ID);$('#sWarn').innerHTML=h.length?`<div class="warnbox"><b>Có thể lộ danh tính, nên bỏ:</b><ul class="obs">${hitsHtml(h)}</ul></div>`:''}
+let t4;['sAge','sSex','sDx','sTx','sOut','sMsg'].forEach(id=>$('#'+id).addEventListener('input',()=>{if(!cur)return;cur.summary[id.slice(1).toLowerCase()]=$('#'+id).value.trim();clearTimeout(t4);t4=setTimeout(()=>{save();renderRail();warn4()},300)}));
+$('#s4Go').onclick=()=>{const s=cur.summary;['sDx','sTx','sOut','sMsg','sAge','sSex'].forEach(id=>s[id.slice(1).toLowerCase()]=$('#'+id).value.trim());save();if(!s.dx||!s.msg){toast('Nhập chẩn đoán và thông điệp');return}if(!cur.summary._logged){cur.summary._logged=1;log(cur,'Bác sĩ nhập tóm tắt');save()}go(5)};
+
+/* ---------- step 5: Claude ---------- */
+function facts(c){const s=c.summary,sc=c.scope;return [`Chuyên khoa: ${c.specialty}`,sc.info&&(s.age||s.sex)?`Người bệnh: ${[s.sex,s.age?s.age+' tuổi':''].filter(Boolean).join(', ')}`:'Không nêu tuổi, giới (người bệnh không đồng ý hoặc không có).',`Chẩn đoán (bác sĩ xác định): ${s.dx}`,s.tx?`Can thiệp/điều trị: ${s.tx}`:'',s.out?`Kết quả: ${s.out}`:'',`Thông điệp bác sĩ muốn truyền tải: ${s.msg}`,`Kênh dự kiến: ${sc.channels.join(', ')}`].filter(Boolean).join('\n')}
+function aiImages(c){return c.scope.ai?c.images.slice(0,4):[]}
+function r5(){const n=aiImages(cur).length;$('#aiSend').innerHTML=`<b>Gửi cho Claude:</b> tóm tắt ca (không tên, không mã ca)${n?` và ${n} ảnh đã ẩn danh`:''}.${cur.scope.ai?'':' Không gửi ảnh vì người bệnh không đồng ý cho AI xử lý ảnh.'} Claude không chẩn đoán; mọi nhận xét chỉ để bác sĩ đối chiếu.`;
+ if(cur.ai)showAI();$('#s5Go').disabled=!cur.post}
+async function shrink(u,max){const im=await loadImg(u);const k=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,'image/jpeg',.88))}
+let aiBusy=false;
+$('#aiGo').onclick=async()=>{if(aiBusy)return;aiBusy=true;const st=$('#aiStat'),b=$('#aiGo');b.disabled=true;st.innerHTML='<span class="spin"></span> Đang kết nối Claude…';
+ try{const sm=await getSm();if(!sm){st.textContent='Claude chưa sẵn sàng trong khung xem này. Bấm “Tự soạn từ tóm tắt” để có bản nháp.';return}
+  const imgs=aiImages(cur);let blobs=[];if(imgs.length){let lim=null;try{lim=await sm.limits()}catch(e){}if(lim&&lim.images)blobs=(await Promise.all(imgs.map(i=>shrink(i.data,1280)))).filter(Boolean)}
+  const prompt=`Bạn hỗ trợ một bác sĩ Việt Nam viết bài truyền thông GIÁO DỤC SỨC KHỎE từ một ca bệnh đã được người bệnh đồng ý và đã ẩn danh.
+Quy tắc bắt buộc:
+- Không chẩn đoán, không gợi ý điều trị. Chẩn đoán, điều trị, kết quả do bác sĩ cung cấp bên dưới; chỉ dùng đúng các dữ kiện đó, không thêm chi tiết lâm sàng.
+- ${blobs.length?`Có ${blobs.length} ảnh đính kèm${cur.scope.ba?' (nhãn theo thứ tự: '+imgs.map(i=>i.label).join(', ')+')':''}. Chỉ mô tả dấu hiệu nhìn thấy để bác sĩ đối chiếu, dùng ngôn ngữ thận trọng. Nếu thấy chữ, tên, ngày, mã số, logo bệnh viện hoặc khuôn mặt chưa che, ghi vào "canh_bao".`:'Không có ảnh; để "quan_sat" rỗng.'}
+- Không giọng quảng cáo: không giá, khuyến mãi, cam kết kết quả, so sánh "tốt nhất", lời cảm ơn của bệnh nhân, kêu gọi đặt lịch hay liên hệ.
+- Không bịa tên, tuổi, địa danh, tên bệnh viện.
+- Y văn: chỉ nêu hướng dẫn, tổng quan hoặc chủ đề nổi tiếng mà bạn chắc chắn tồn tại (tổ chức, năm nếu chắc). Không bịa DOI, PMID hay tên bài báo.
+- Văn phong tiếng Việt chuẩn, dễ hiểu với người dân. Mỗi bài có lời khuyên thực tế và dấu hiệu cần đi khám.
+Trả về DUY NHẤT một JSON hợp lệ, không markdown:
+{"quan_sat":["..."],"canh_bao":["..."],"y_van":[{"chu_de":"...","nguon":"...","vi_sao":"..."}],"tu_khoa_pubmed":"truy vấn tiếng Anh","bai_viet":[{"giong":"Chuyên môn","tieu_de":"...","noi_dung":"..."},{"giong":"Gần gũi","tieu_de":"...","noi_dung":"..."},{"giong":"Ngắn cho video","tieu_de":"...","noi_dung":"..."}],"the":{"tieu_de":"tối đa 8 từ","dong":["tối đa 14 từ","...","..."]}}
+Dữ kiện ca:
+${facts(cur)}`;
+  const r=await sm(prompt,{images:blobs.length?blobs:undefined,modelTier:'default',onText:({text})=>{st.innerHTML=`<span class="spin"></span> Claude đang viết… ${text.length} ký tự`}});
+  const m=String(r.text||'').match(/\{[\s\S]*\}/);if(!m)throw {message:'parse'};const j=JSON.parse(m[0]);
+  cur.ai={quan_sat:[].concat(j.quan_sat||[]).map(String),canh_bao:[].concat(j.canh_bao||[]).map(String),y_van:[].concat(j.y_van||[]).filter(v=>v&&typeof v==='object'),tu_khoa_pubmed:String(j.tu_khoa_pubmed||''),bai_viet:[].concat(j.bai_viet||[]).filter(v=>v&&v.noi_dung).map(v=>({giong:String(v.giong||'Bản nháp'),tieu_de:String(v.tieu_de||''),noi_dung:String(v.noi_dung)})),the:{tieu_de:String(j.the?.tieu_de||''),dong:[].concat(j.the?.dong||[]).map(String).slice(0,3)},by:'claude',sentImages:blobs.length};
+  if(!cur.ai.bai_viet.length)throw {message:'empty'};
+  cur.postIdx=0;cur.post=compose(cur.ai.bai_viet[0]);cur.card=null;log(cur,`Claude viết nháp (${blobs.length} ảnh ẩn danh gửi kèm)`);save();st.textContent='';showAI();renderRail();$('#s5Go').disabled=false}
+ catch(e){st.textContent=e&&e.code==='not_granted'?'Chưa được cấp quyền dùng Claude. Bạn vẫn có thể tự soạn từ tóm tắt.':e&&e.code==='rate_limited'?'Claude đang quá tải. Thử lại sau ít phút.':'Claude chưa trả kết quả dùng được. Thử lại hoặc tự soạn từ tóm tắt.'}
+ finally{aiBusy=false;b.disabled=false}};
+$('#aiLocal').onclick=()=>{const s=cur.summary,sc=cur.scope;const who=sc.info&&(s.sex||s.age)?`người bệnh ${[s.sex?s.sex.toLowerCase():'',s.age?s.age+' tuổi':''].filter(Boolean).join(', ')}`:'một người bệnh';
+ const body=[`Ca bệnh ${cur.specialty.toLowerCase()}: ${who} được chẩn đoán ${s.dx.charAt(0).toLowerCase()+s.dx.slice(1)}.`,s.tx?`Điều trị: ${s.tx}.`:'',s.out?`Kết quả: ${s.out}.`:'',`Điều bác sĩ muốn nhắn gửi: ${s.msg}.`].filter(Boolean).join('\n\n').replace(/\.\./g,'.');
+ cur.ai={quan_sat:[],canh_bao:[],y_van:[],tu_khoa_pubmed:'',bai_viet:[{giong:'Bản nháp từ tóm tắt',tieu_de:s.msg,noi_dung:body}],the:{tieu_de:s.msg.split(/\s+/).slice(0,8).join(' '),dong:[s.dx,s.tx,s.out].filter(Boolean).map(v=>v.split(/\s+/).slice(0,14).join(' '))},by:'local'};
+ cur.postIdx=0;cur.post=compose(cur.ai.bai_viet[0]);cur.card=null;log(cur,'Soạn bản nháp từ tóm tắt (không dùng AI)');save();showAI();renderRail();$('#s5Go').disabled=false};
+function compose(p){let t=(p.tieu_de?p.tieu_de+'\n\n':'')+p.noi_dung.trim();if(!/đồng ý của người bệnh/i.test(t))t+='\n\n'+FOOT;return t}
+function showAI(){const a=cur.ai;const o=$('#aiOut');const li=arr=>arr.map(v=>`<li>${esc(v)}</li>`).join('');
+ o.innerHTML=(a.canh_bao.length?`<div class="warnbox"><b>Claude thấy có thể còn thông tin định danh trên ảnh:</b><ul class="obs">${li(a.canh_bao)}</ul>Quay lại bước 3 để che thêm.</div>`:'')+
+ (a.quan_sat.length?`<h2>Dấu hiệu nhìn thấy trên ảnh</h2><p class="note">Để bác sĩ đối chiếu, không phải chẩn đoán.</p><ul class="obs">${li(a.quan_sat)}</ul>`:'')+
+ (a.y_van.length||a.tu_khoa_pubmed?`<h2>Y văn gợi ý</h2><p class="note">Cần bác sĩ kiểm chứng trước khi trích dẫn.</p><ul class="obs">${a.y_van.map(v=>`<li><b>${esc(v.chu_de)}</b>${v.nguon?' · '+esc(v.nguon):''}${v.vi_sao?'<br><span class="note">'+esc(v.vi_sao)+'</span>':''}</li>`).join('')}</ul>${a.tu_khoa_pubmed?`<p><a href="https://pubmed.ncbi.nlm.nih.gov/?term=${encodeURIComponent(a.tu_khoa_pubmed)}" target="_blank" rel="noopener">Tìm trên PubMed: ${esc(a.tu_khoa_pubmed)}</a></p>`:''}`:'')+
+ `<h2>Chọn một bản nháp</h2><div class="tabs" role="group" aria-label="Giọng văn">${a.bai_viet.map((p,i)=>`<button type="button" data-pi="${i}" aria-pressed="${i===(cur.postIdx||0)}">${esc(p.giong)}</button>`).join('')}</div><div class="post" id="postPrev"></div>`;
+ $('#postPrev').textContent=cur.post;
+ const th=cur.card||{t:a.the.tieu_de,l:[0,1,2].map(i=>a.the.dong[i]||'')};cur.card=th;$('#cdT').value=th.t;['cd1','cd2','cd3'].forEach((id,i)=>$('#'+id).value=th.l[i]||'');$('#cardBox').hidden=false;drawCard()}
+$('#aiOut').addEventListener('click',e=>{const b=e.target.closest('[data-pi]');if(!b)return;cur.postIdx=+b.dataset.pi;cur.post=compose(cur.ai.bai_viet[cur.postIdx]);cur.review=null;save();$$('[data-pi]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#postPrev').textContent=cur.post;renderRail()});
+let tc;['cdT','cd1','cd2','cd3'].forEach(id=>$('#'+id).addEventListener('input',()=>{cur.card={t:$('#cdT').value,l:['cd1','cd2','cd3'].map(i=>$('#'+i).value)};clearTimeout(tc);tc=setTimeout(()=>{save();drawCard()},250)}));
+$('#s5Go').onclick=()=>go(6);
+
+async function cardCanvas(c){await fontsReady();const W=1080,H=1350,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');x.textBaseline='top';
+ x.fillStyle='#fff';x.fillRect(0,0,W,H);x.fillStyle='#00875a';x.fillRect(0,0,W,120);x.fillStyle='#fff';x.font=`600 30px ${FF}`;x.fillText(c.specialty,60,44);x.font=`400 26px ${FF}`;const g='Giáo dục sức khỏe';x.fillText(g,W-60-x.measureText(g).width,48);
+ x.fillStyle='#0b1510';x.font=`800 58px ${FF}`;let y=wrap(x,(c.card&&c.card.t)||c.summary.msg,60,160,W-120,66)+24;
+ const imgs=c.images;let A=imgs.find(i=>i.label==='Trước'),B=imgs.find(i=>i.label==='Sau');let pair=A&&B?[A,B]:imgs.slice(0,2);
+ const top=Math.max(y,330),bot=980,ih=bot-top;const drawFit=(im,X,Y,w,h)=>{x.fillStyle='#000';x.fillRect(X,Y,w,h);const s=Math.min(w/im.width,h/im.height);const dw=im.width*s,dh=im.height*s;x.drawImage(im,X+(w-dw)/2,Y+(h-dh)/2,dw,dh)};
+ const pill=(t,X,Y)=>{x.font=`800 28px ${FF}`;const w=x.measureText(t).width+32;x.fillStyle='#ffd6e0';x.fillRect(X,Y,w,48);x.fillStyle='#7a1530';x.fillText(t,X+16,Y+8)};
+ if(pair.length===2){const w=(W-120-16)/2;for(let i=0;i<2;i++){const im=await loadImg(pair[i].data);drawFit(im,60+i*(w+16),top,w,ih);if(c.scope.ba&&pair[i].label!=='Ca')pill(pair[i].label,60+i*(w+16)+14,top+14)}}
+ else if(pair.length===1){const im=await loadImg(pair[0].data);drawFit(im,60,top,W-120,ih);if(c.scope.ba&&pair[0].label!=='Ca')pill(pair[0].label,74,top+14)}
+ x.font=`600 20px ${FF}`;x.fillStyle='rgba(255,255,255,.85)';const wm='Đã được người bệnh đồng ý · Ảnh đã ẩn danh';x.fillText(wm,W-60-14-x.measureText(wm).width,bot-34);
+ y=bot+36;x.font=`400 34px ${FF}`;for(const l of ((c.card&&c.card.l)||[]).filter(Boolean)){x.fillStyle='#00875a';x.fillRect(60,y+14,14,14);x.fillStyle='#0b1510';y=wrap(x,l,96,y,W-156,44)+14;if(y>1220)break}
+ x.fillStyle='#ffd6e0';x.fillRect(0,H-96,W,96);x.fillStyle='#7a1530';x.font=`600 26px ${FF}`;x.fillText('✓ Đã được người bệnh đồng ý',60,H-62);x.font=`400 24px ${FF}`;const r=`${c.doctor} · ${c.code}`;x.fillText(r,W-60-x.measureText(r).width,H-60);
+ return cv}
+async function drawCard(){try{const cv=await cardCanvas(cur);$('#cardImg').src=cv.toDataURL('image/jpeg',.9)}catch(e){}}
+
+/* ---------- step 6: review ---------- */
+function r6(){const sc=cur.scope;$('#rvText').value=cur.review?cur.review.text:cur.post;$('#rvCh').innerHTML=sc.channels.map(c=>`<option${cur.review&&cur.review.channel===c?' selected':''}>${esc(c)}</option>`).join('');
+ $('#rvExp').innerHTML=expired(cur)?'<div class="warnbox">Đồng ý đã hết hạn: không được đăng.</div>':`<p class="note">Đồng ý còn hiệu lực ${sc.expiresAt?'đến '+fmtD(sc.expiresAt):'đến khi người bệnh rút lại'}.</p>`;
+ ['rv1','rv2','rv3'].forEach(id=>$('#'+id).checked=!!cur.review);scan6();showDone()}
+function scan6(){const t=$('#rvText').value;const ad=scan(t,AD),id=scan(t,ID);
+ $('#rvScan').innerHTML=(ad.length?`<div class="warnbox"><b>Giọng quảng cáo, phải sửa trước khi duyệt:</b><ul class="obs">${hitsHtml(ad)}</ul></div>`:'<div class="okbox">Không thấy cụm từ quảng cáo.</div>')+(id.length?`<div class="warnbox"><b>Có thể lộ danh tính, hãy kiểm tra:</b><ul class="obs">${hitsHtml(id)}</ul></div>`:'');
+ $('#rvOk').disabled=!!cur.review||ad.length>0||expired(cur)||!['rv1','rv2','rv3'].every(i=>$('#'+i).checked)||!t.trim()}
+$('#rvText').addEventListener('input',()=>{if(cur.review){cur.review=null;log(cur,'Sửa bài sau khi duyệt → cần duyệt lại');save();renderRail();showDone();['rv1','rv2','rv3'].forEach(id=>$('#'+id).checked=false)}scan6()});
+['rv1','rv2','rv3'].forEach(id=>$('#'+id).addEventListener('change',scan6));
+$('#rvOk').onclick=()=>{const t=$('#rvText').value.trim();cur.review={at:Date.now(),channel:$('#rvCh').value,text:t};cur.post=t;log(cur,`Bác sĩ duyệt bài cho kênh ${cur.review.channel}`);save();renderRail();scan6();showDone();toast('Đã duyệt. Có thể xuất bài và thẻ.')};
+function showDone(){const b=$('#rvDone');if(!cur.review){b.hidden=true;return}b.hidden=false;
+ b.innerHTML=`<div class="seal"><svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M13 22.5l6 6 12-13" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>Đã duyệt lúc ${fmt(cur.review.at)}</b>Kênh: ${esc(cur.review.channel)}. Ứng dụng không tự đăng; bạn đăng thủ công rồi ghi nhận.</div></div>
+ <div class="acts"><button class="btn grow" id="exCopy" type="button">Chép bài viết</button><button class="btn grow" id="exCard" type="button">Tải thẻ tóm tắt (JPG)</button><button class="btn grow" id="exImgs" type="button">Tải ảnh đã ẩn danh</button></div>
+ <div class="acts"><button class="btn pri grow" id="exPosted" type="button">Ghi nhận đã đăng lên ${esc(cur.review.channel)}</button></div>
+ ${(cur.posted||[]).length?`<p class="note">Đã đăng: ${cur.posted.map(p=>esc(p.ch)+' lúc '+fmt(p.at)).join('; ')}</p>`:''}`;
+ $('#exCopy').onclick=()=>copyText(cur.review.text,$('#rvText'));
+ $('#exCard').onclick=async()=>{const cv=await cardCanvas(cur);log(cur,'Xuất thẻ tóm tắt');save();saveFile(`the-${cur.code}.jpg`,cv.toDataURL('image/jpeg',.92))};
+ $('#exImgs').onclick=async()=>{for(const [i,im] of cur.images.entries()){await saveFile(`${cur.code}-${i+1}${im.label&&im.label!=='Ca'?'-'+(im.label==='Trước'?'truoc':'sau'):''}.jpg`,im.data)}log(cur,'Xuất ảnh đã ẩn danh');save()};
+ $('#exPosted').onclick=()=>{cur.posted=cur.posted||[];cur.posted.push({ch:cur.review.channel,at:Date.now()});log(cur,'Đã đăng lên '+cur.review.channel);save();showDone();toast('Đã ghi vào nhật ký')}}
+
+/* ---------- boot ---------- */
+window.addEventListener('resize',()=>{if(ed){fitEd()}});
+async function init(d){idb=await openDB();if(!idb)$('#storeWarn').hidden=false;
+ for(const c of await all('cases'))mem.cases.set(c.id,c);for(const k of await all('consents'))mem.consents.set(k.id,k);
+ if(d&&d.curId&&mem.cases.has(d.curId)){cur=mem.cases.get(d.curId);view=d.view||'home';if(view!=='home'&&!canGo(view))view='home'}
+ render()}
+try{window.claude?.hot?.snapshot?.(()=>({curId:cur?cur.id:null,view}))}catch(e){}
+const boot=d=>init(d||{});
+if(window.claude?.hot?.ready)window.claude.hot.ready(boot);else boot(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
