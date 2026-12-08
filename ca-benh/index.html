@@ -667,8 +667,10 @@ async function cardCanvas(c){await fontsReady();const W=1080,H=1350,M=48,cv=docu
  if(k.h){const P=fit(k.h.toLocaleUpperCase('vi'),800,36,26,W-2*M-90,1),pw=x.measureText(P.ls[0]).width+64,ph=P.f+26;shadow(()=>{rr(x,(W-pw)/2,y,pw,ph,ph/2);x.fillStyle=grad((W-pw)/2,0,(W+pw)/2,0,TEAL,TEAL2);x.fill()},.25);x.fillStyle='#fff';x.fillText(P.ls[0],W/2,y+13);y+=ph+16}
  if(k.s){const S=fit(k.s,500,27,22,W-2*M-90,2,'italic '),lh=S.f*1.36,bh=S.ls.length*lh+22;rr(x,M+12,y,W-2*M-24,bh,20);x.fillStyle='rgba(255,255,255,.8)';x.fill();x.strokeStyle='#C7E6E7';x.lineWidth=2;x.stroke();x.fillStyle='#2E5557';S.ls.forEach((l,i)=>x.fillText(l,W/2,y+11+i*lh));y+=bh+22}else y+=10;
  /* chân thẻ */
- F(20);x.fillStyle=MUTE;x.fillText('Nội dung giáo dục sức khỏe, không thay thế việc khám và tư vấn trực tiếp.',W/2,H-48);x.textAlign='left';
- const fy=H-64-112;shadow(()=>{rr(x,M,fy,W-2*M,112,24);x.fillStyle='#fff';x.fill()});
+ F(22,700);x.fillStyle=TEAL;const vt='Nội dung được xác nhận bởi bác sĩ chuyên khoa có chuyên môn',vw=x.measureText(vt).width,vx=W/2-vw/2+18;x.fillText(vt,W/2+18,H-80);
+ {const sx=vx-40,sy=H-82;x.beginPath();x.moveTo(sx+13,sy);x.lineTo(sx+26,sy+5);x.lineTo(sx+26,sy+13);x.quadraticCurveTo(sx+26,sy+23,sx+13,sy+28);x.quadraticCurveTo(sx,sy+23,sx,sy+13);x.lineTo(sx,sy+5);x.closePath();x.fillStyle=TEAL;x.fill();x.beginPath();x.moveTo(sx+7,sy+14);x.lineTo(sx+11.5,sy+18.5);x.lineTo(sx+19,sy+10);x.strokeStyle='#fff';x.lineWidth=2.6;x.lineCap='round';x.lineJoin='round';x.stroke()}
+ F(19);x.fillStyle=MUTE;x.fillText('Nội dung giáo dục sức khỏe, không thay thế việc khám và tư vấn trực tiếp.',W/2,H-46);x.textAlign='left';
+ const fy=H-104-108;shadow(()=>{rr(x,M,fy,W-2*M,112,24);x.fillStyle='#fff';x.fill()});
  x.beginPath();x.arc(M+62,fy+56,36,0,7);x.fillStyle=grad(0,fy+20,0,fy+92,TEAL,TEAL2);x.fill();x.fillStyle='#fff';rr(x,M+56,fy+38,12,36,3);x.fill();rr(x,M+44,fy+50,36,12,3);x.fill();
  const one=(t,mw)=>clamp(L(t,mw),1,mw)[0]||'';F(24,700);let rw=x.measureText('✓ Đã được người bệnh đồng ý').width;F(22);rw=Math.max(rw,x.measureText('Ảnh đã ẩn danh · '+c.code).width);const nw=W-2*M-118-28-rw-24;
  F(30,800);x.fillStyle=INK;x.fillText(one(c.doctor,nw),M+118,fy+(k.r?20:38));if(k.r){let rf=23;for(;rf>18;rf--){F(rf);if(x.measureText(k.r).width<=nw)break}x.fillStyle=MUTE;x.fillText(one(k.r,nw),M+118,fy+64)}
