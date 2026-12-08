@@ -3,19 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#85CED1">
 <title>Ca bệnh an toàn</title>
-<meta name="claude:search" content="Ứng dụng di động tiếng Việt giúp bác sĩ đưa hình ảnh ca bệnh lên truyền thông theo 6 bước có khóa: tạo ca với mã ẩn danh, lấy đồng ý của người bệnh bằng checklist và chữ ký tay trên màn hình, che thông tin trên ảnh ngay trên máy, nhập tóm tắt, nhờ Claude viết nháp bài và thẻ tóm tắt, rồi bác sĩ duyệt. Giao diện trắng và xanh lục như phiếu y tế, có thanh tiến trình. Giống công cụ quản lý đồng ý (consent) và ẩn danh ảnh y khoa.">
+<meta name="claude:search" content="Ứng dụng di động tiếng Việt giúp bác sĩ đưa hình ảnh ca bệnh lên truyền thông theo 6 bước có khóa: tạo ca với mã ẩn danh, lấy đồng ý của người bệnh bằng checklist và chữ ký tay trên màn hình, che thông tin trên ảnh ngay trên máy, nhập tóm tắt, nhờ Claude viết nháp bài và thẻ tóm tắt, rồi bác sĩ duyệt. Giao diện trắng sạch và xanh aqua (Pantone Aqua Splash) kiểu phòng khám, có thanh tiến trình. Giống công cụ quản lý đồng ý (consent) và ẩn danh ảnh y khoa.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-/* VOICE clinical work tool: calm, exact, nothing decorative
-   IDEA a hospital consent form inside a case folder: numbered tabs, a green seal once signed, a signature line
+/* VOICE clinical work tool: clean, calm, exact; nothing decorative
+   IDEA a clinic consent form on a clean tray: aqua header like scrub fabric, white paper, a seal once signed
    PICTURE the working step itself; the signature pad and the redaction canvas are the large surfaces
-   COLOUR white ground, near-black ink, emerald #00875a as seal and progress, pale pink #ffd6e0 for locks and warnings
+   COLOUR white paper, Pantone 14-4812 TCX Aqua Splash #85CED1 for header, seal and card bands; deep teal #0E6E73 for actions; coral only for warnings
    TYPE Be Vietnam Pro 800 for titles, 400/600 for text (full Vietnamese diacritics)
-   LAYOUT one column up to 760px; green header with sticky 6-tab rail; on phones actions sit full width at each step's end */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#04140d);--ink:light-dark(#0b1510,#e4f1ea);--mute:light-dark(#4b5a53,#9db5a9);--line:light-dark(#d3dfd8,#1d3a2e);--panel:light-dark(#f1f7f3,#0a2219);--em:light-dark(#00875a,#2fd08f);--emd:light-dark(#006644,#8ff0c2);--onem:light-dark(#fff,#03130c);--pink:light-dark(#ffd6e0,#4a2230);--pinkink:light-dark(#7a1530,#ffc9d5);--red:light-dark(#b3261e,#ff8a80)}
+   LAYOUT one column up to 760px; aqua header with sticky 6-tab rail; on phones actions sit full width at each step's end */
+:root{color-scheme:light dark;--aqua:#85CED1;--bg:light-dark(#fff,#071a1c);--ink:light-dark(#0b2e30,#e3f4f4);--mute:light-dark(#4a6466,#9dbfc1);--line:light-dark(#d6eaeb,#1e4245);--panel:light-dark(#f3fafa,#0c2426);--em:light-dark(#0e6e73,#85ced1);--emd:light-dark(#0a5c60,#a9e2e4);--onem:light-dark(#fff,#062022);--hd:light-dark(#85ced1,#123e41);--onhd:light-dark(#0b2e30,#cff1f2);--tint:light-dark(#e6f5f6,#0f3133);--pink:light-dark(#ffe8e5,#43201d);--pinkink:light-dark(#8a2318,#ffc9c1);--red:light-dark(#b3261e,#ff8a80)}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -23,22 +24,22 @@
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
 .wrap{max-width:760px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-.top{background:var(--em);color:var(--onem);padding-top:calc(12px + env(safe-area-inset-top,0px))}
+.top{background:var(--hd);color:var(--onhd);padding-top:calc(12px + env(safe-area-inset-top,0px))}
 .brand{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-bottom:10px}
 .brand b{font-weight:800;font-size:20px;letter-spacing:-.01em}
-.brand button{background:transparent;color:var(--onem);border:1.5px solid color-mix(in srgb,var(--onem) 55%,transparent);border-radius:999px;padding:6px 14px;font:600 14px/1 "Be Vietnam Pro",system-ui,sans-serif;min-height:36px;cursor:pointer}
-.code{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:14px;background:color-mix(in srgb,var(--onem) 18%,transparent);padding:4px 10px;border-radius:6px}
-nav.rail{position:sticky;top:0;z-index:5;background:var(--em);padding-bottom:10px;box-shadow:0 1px 0 color-mix(in srgb,var(--onem) 25%,transparent)}
+.brand button{background:color-mix(in srgb,var(--bg) 40%,transparent);color:var(--onhd);border:1.5px solid color-mix(in srgb,var(--onhd) 35%,transparent);border-radius:999px;padding:6px 14px;font:600 14px/1 "Be Vietnam Pro",system-ui,sans-serif;min-height:36px;cursor:pointer}
+.code{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:14px;background:color-mix(in srgb,var(--onhd) 12%,transparent);padding:4px 10px;border-radius:6px}
+nav.rail{position:sticky;top:0;z-index:5;background:var(--hd);padding-bottom:10px;box-shadow:0 1px 0 color-mix(in srgb,var(--onhd) 18%,transparent)}
 .rail ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
-.rail button{width:100%;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;color:var(--onem);font:600 13px/1.1 "Be Vietnam Pro",system-ui,sans-serif;padding:6px 0;min-height:52px;cursor:pointer;border-radius:8px}
-.rail button i{font-style:normal;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;border:2px solid color-mix(in srgb,var(--onem) 70%,transparent);font-size:13px}
-.rail .done i{background:var(--onem);color:var(--em);border-color:var(--onem)}
-.rail .now{background:color-mix(in srgb,var(--onem) 20%,transparent)}
-.rail .now i{background:var(--onem);color:var(--em)}
-.rail .lock{opacity:.5}
+.rail button{width:100%;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;color:var(--onhd);font:600 13px/1.1 "Be Vietnam Pro",system-ui,sans-serif;padding:6px 0;min-height:52px;cursor:pointer;border-radius:8px}
+.rail button i{font-style:normal;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;border:2px solid color-mix(in srgb,var(--onhd) 55%,transparent);font-size:13px}
+.rail .done i{background:var(--onhd);color:var(--hd);border-color:var(--onhd)}
+.rail .now{background:color-mix(in srgb,var(--bg) 50%,transparent)}
+.rail .now i{background:var(--em);color:var(--onem);border-color:var(--em)}
+.rail .lock{opacity:.45}
 .rail span{white-space:nowrap}
-.bar{height:4px;background:color-mix(in srgb,var(--onem) 25%,transparent);border-radius:4px;margin-top:8px;overflow:hidden}
-.bar div{height:100%;background:var(--onem);width:0;transition:width .35s}
+.bar{height:4px;background:color-mix(in srgb,var(--onhd) 15%,transparent);border-radius:4px;margin-top:8px;overflow:hidden}
+.bar div{height:100%;background:var(--em);width:0;transition:width .35s}
 h1{font-weight:800;font-size:clamp(28px,6vw,40px);line-height:1.08;letter-spacing:-.02em;margin:28px 0 8px;text-wrap:balance}
 h2{font-weight:800;font-size:20px;line-height:1.2;margin:28px 0 8px}
 p.lead{color:var(--mute);margin:0 0 18px;max-width:62ch}
@@ -64,13 +65,13 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .opt{display:inline-flex;align-items:center;gap:8px;border:1.5px solid var(--line);border-radius:999px;padding:8px 14px;min-height:44px;cursor:pointer;background:var(--bg)}
 .opt input{width:20px;height:20px;margin:0;accent-color:var(--em)}
 .opt:has(input:checked){border-color:var(--em);background:color-mix(in srgb,var(--em) 10%,var(--bg))}
-.handover{background:var(--pink);color:var(--pinkink);border-radius:12px;padding:12px 14px;font-weight:600}
-.sigbox{position:relative;border:2px dashed var(--em);border-radius:12px;background:#fff;height:200px;touch-action:none;overflow:hidden}
+.handover{background:var(--tint);color:var(--emd);border:1.5px solid color-mix(in srgb,var(--aqua) 70%,transparent);border-radius:12px;padding:12px 14px;font-weight:600}
+.sigbox{position:relative;border:2px dashed var(--aqua);border-radius:12px;background:#fff;height:200px;touch-action:none;overflow:hidden}
 .sigbox canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
-.sigbox .hint{position:absolute;left:16px;bottom:40px;right:16px;border-top:1.5px solid #9fb3a9;color:#6b7d74;font-size:14px;padding-top:4px;pointer-events:none}
+.sigbox .hint{position:absolute;left:16px;bottom:40px;right:16px;border-top:1.5px solid #9dbfc1;color:#5f7b7d;font-size:14px;padding-top:4px;pointer-events:none}
 .miss{background:var(--pink);color:var(--pinkink);border-radius:12px;padding:10px 14px;margin:12px 0}
 .miss ul{margin:4px 0 0;padding-left:20px}
-.seal{display:flex;gap:14px;align-items:center;background:var(--em);color:var(--onem);border-radius:14px;padding:16px}
+.seal{display:flex;gap:14px;align-items:center;background:var(--hd);color:var(--onhd);border-radius:14px;padding:16px}
 .seal svg{flex:none}
 .seal b{display:block;font-size:18px;font-weight:800}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
@@ -122,18 +123,19 @@ summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--mute);min-heig
 .modal[hidden]{display:none}
 .dlg{background:var(--bg);color:var(--ink);border-radius:16px;padding:20px;max-width:440px;width:100%;max-height:90vh;overflow:auto}
 .dlg img{max-width:100%;display:block;margin:10px auto;border:1px solid var(--line)}
-#ed{background:#0b1510;color:#e4f1ea;display:flex;flex-direction:column;padding:calc(10px + env(safe-area-inset-top,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px));gap:8px;place-items:stretch}
+#ed{background:#0a1f21;color:#e3f4f4;display:flex;flex-direction:column;padding:calc(10px + env(safe-area-inset-top,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px));gap:8px;place-items:stretch}
 #ed[hidden]{display:none}
 .edbar{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
 .edbar b{font-size:17px}
-.edbar span{font-size:13px;color:#9db5a9}
+.edbar span{font-size:13px;color:#9dbfc1}
 #edWrap{flex:1 1 auto;min-height:160px;display:grid;place-items:center;overflow:hidden}
-#edc{touch-action:none;cursor:crosshair;background:#000;box-shadow:0 0 0 1px #2a463a}
+#edc{touch-action:none;cursor:crosshair;background:#000;box-shadow:0 0 0 1px #2a5558}
 .edtools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-#ed .btn{background:#13281f;color:#e4f1ea;border-color:#2a463a;min-height:44px}
-#ed .btn.pri{background:#2fd08f;color:#03130c;border-color:#2fd08f}
-#ed .ck{background:#13281f;border-color:#2a463a;color:#e4f1ea;margin:0}
-#ed select{background:#13281f;color:#e4f1ea;border-color:#2a463a;width:auto;min-height:44px}
+#ed .btn{background:#133638;color:#e3f4f4;border-color:#2a5558;min-height:44px}
+#ed .btn.pri{background:#85ced1;color:#062022;border-color:#85ced1}
+#ed .ck input{accent-color:#85ced1}
+#ed .ck{background:#133638;border-color:#2a5558;color:#e3f4f4;margin:0}
+#ed select{background:#133638;color:#e3f4f4;border-color:#2a5558;width:auto;min-height:44px}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;z-index:60;max-width:calc(100% - 32px);box-shadow:0 6px 24px rgba(0,0,0,.25)}
 .toast[hidden]{display:none}
 .spin{display:inline-block;width:16px;height:16px;border:2.5px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .8s linear infinite}
@@ -461,7 +463,7 @@ $('#durM').addEventListener('focus',()=>{$('[name=dur][value=months]').checked=t
 
 /* signature pad: pointer events, no library */
 const sig=$('#sig');let sx=null,strokes=0,drawing=false,last=null,sigW=0;
-function sizeSig(keep){const r=sig.getBoundingClientRect();if(!r.width)return;const prev=keep&&strokes?sig.toDataURL():null;const dpr=Math.max(1,devicePixelRatio||1);sig.width=Math.round(r.width*dpr);sig.height=Math.round(r.height*dpr);sx=sig.getContext('2d');sx.setTransform(dpr,0,0,dpr,0,0);sx.lineWidth=2.6;sx.lineCap='round';sx.lineJoin='round';sx.strokeStyle='#0b1510';sx.fillStyle='#0b1510';sigW=r.width;
+function sizeSig(keep){const r=sig.getBoundingClientRect();if(!r.width)return;const prev=keep&&strokes?sig.toDataURL():null;const dpr=Math.max(1,devicePixelRatio||1);sig.width=Math.round(r.width*dpr);sig.height=Math.round(r.height*dpr);sx=sig.getContext('2d');sx.setTransform(dpr,0,0,dpr,0,0);sx.lineWidth=2.6;sx.lineCap='round';sx.lineJoin='round';sx.strokeStyle='#0B2E30';sx.fillStyle='#0B2E30';sigW=r.width;
  if(prev){loadImg(prev).then(i=>sx.drawImage(i,0,0,r.width,r.height))}else{strokes=0;$('#sigHint').hidden=false}}
 const sigRO=new ResizeObserver(()=>{const w=sig.getBoundingClientRect().width;if(w&&Math.abs(w-sigW)>1)sizeSig(true)});sigRO.observe(sig);
 const spt=e=>{const r=sig.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}};
@@ -507,22 +509,22 @@ function r2(){const done=!!cur.scope;$('#cForm').hidden=done;$('#cDone').hidden=
 
 async function exportConsent(){let k=mem.consents.get(cur.id);if(!k&&cur.cloud&&cloud.ok){try{k=await gcall('getConsent',{code:cur.code,who:cur.doctor})}catch(e){}}if(!k){toast('Không tìm thấy hồ sơ đồng ý trên máy này');return}await fontsReady();
  const W=1240,P=80,cw=W-2*P,c=document.createElement('canvas');c.width=W;c.height=4200;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,c.height);x.textBaseline='top';
- x.fillStyle='#00875a';x.fillRect(0,0,W,16);let y=56;
- x.fillStyle='#0b1510';x.font=`800 40px ${FF}`;y=wrap(x,'PHIẾU ĐỒNG Ý SỬ DỤNG HÌNH ẢNH VÀ THÔNG TIN CA BỆNH',P,y,cw,50);
- x.font=`400 26px ${FF}`;x.fillStyle='#4b5a53';y=wrap(x,'Cho mục đích truyền thông giáo dục sức khỏe, chia sẻ kiến thức y khoa',P,y+6,cw,36)+24;
- const row=(l,v)=>{x.font=`600 26px ${FF}`;x.fillStyle='#4b5a53';x.fillText(l,P,y);x.font=`400 28px ${FF}`;x.fillStyle='#0b1510';y=wrap(x,v,P+300,y,cw-300,38)+8};
+ x.fillStyle='#85CED1';x.fillRect(0,0,W,24);let y=56;
+ x.fillStyle='#0B2E30';x.font=`800 40px ${FF}`;y=wrap(x,'PHIẾU ĐỒNG Ý SỬ DỤNG HÌNH ẢNH VÀ THÔNG TIN CA BỆNH',P,y,cw,50);
+ x.font=`400 26px ${FF}`;x.fillStyle='#4A6466';y=wrap(x,'Cho mục đích truyền thông giáo dục sức khỏe, chia sẻ kiến thức y khoa',P,y+6,cw,36)+24;
+ const row=(l,v)=>{x.font=`600 26px ${FF}`;x.fillStyle='#4A6466';x.fillText(l,P,y);x.font=`400 28px ${FF}`;x.fillStyle='#0B2E30';y=wrap(x,v,P+300,y,cw-300,38)+8};
  row('Mã ca',k.code);row('Chuyên khoa',k.specialty);row('Bác sĩ giải thích',k.doctor);row('Người bệnh',`${k.patientName}, năm sinh ${k.birthYear}`);
  row('Người ký',k.signer==='rep'?`${k.repName} (${k.repRelation}) — ${k.repReason}`:'Người bệnh tự ký');
- y+=10;x.fillStyle='#d3dfd8';x.fillRect(P,y,cw,2);y+=28;
- const box=(on,txt)=>{x.strokeStyle='#0b1510';x.lineWidth=3;x.strokeRect(P,y+4,30,30);if(on){x.strokeStyle='#00875a';x.lineWidth=5;x.beginPath();x.moveTo(P+6,y+19);x.lineTo(P+13,y+28);x.lineTo(P+26,y+9);x.stroke()}x.font=`400 28px ${FF}`;x.fillStyle='#0b1510';y=wrap(x,txt,P+50,y,cw-50,40)+14};
+ y+=10;x.fillStyle='#D6EAEB';x.fillRect(P,y,cw,2);y+=28;
+ const box=(on,txt)=>{x.strokeStyle='#0B2E30';x.lineWidth=3;x.strokeRect(P,y+4,30,30);if(on){x.strokeStyle='#0E6E73';x.lineWidth=5;x.beginPath();x.moveTo(P+6,y+19);x.lineTo(P+13,y+28);x.lineTo(P+26,y+9);x.stroke()}x.font=`400 28px ${FF}`;x.fillStyle='#0B2E30';y=wrap(x,txt,P+50,y,cw-50,40)+14};
  box(k.purpose,T.purpose);box(k.imaging,T.imaging);box(k.clinical!=='no',`${T.clinical} ${CLIN[k.clinical]}`);box(k.ba,T.ba);box(k.info,T.info);
  box(k.channels.length>0,`${T.channels} ${k.channels.join(', ')}`);box(true,`${T.duration} ${k.duration.type==='months'?`${k.duration.months} tháng (đến ${fmtD(addMonths(k.signedAt,k.duration.months))})`:'đến khi tôi rút lại'}`);
  box(k.withdraw,T.withdraw);box(k.noimpact,T.noimpact);box(k.ai,T.ai);
- y+=16;x.font=`600 26px ${FF}`;x.fillStyle='#4b5a53';x.fillText('Chữ ký',P,y);y+=40;
- const si=await loadImg(k.signature);const sh=200,sw=Math.min(cw*.6,si.width*(sh/si.height));x.drawImage(si,P,y,sw,sh);y+=sh+4;x.fillStyle='#9fb3a9';x.fillRect(P,y,cw*.6,2);y+=14;
- x.font=`400 26px ${FF}`;x.fillStyle='#0b1510';y=wrap(x,`Ký lúc ${fmt(k.signedAt)} trên thiết bị của bác sĩ phụ trách.${k.verify?' Mã kiểm chứng: '+k.verify:''}`,P,y,cw,36)+24;
+ y+=16;x.font=`600 26px ${FF}`;x.fillStyle='#4A6466';x.fillText('Chữ ký',P,y);y+=40;
+ const si=await loadImg(k.signature);const sh=200,sw=Math.min(cw*.6,si.width*(sh/si.height));x.drawImage(si,P,y,sw,sh);y+=sh+4;x.fillStyle='#9DBFC1';x.fillRect(P,y,cw*.6,2);y+=14;
+ x.font=`400 26px ${FF}`;x.fillStyle='#0B2E30';y=wrap(x,`Ký lúc ${fmt(k.signedAt)} trên thiết bị của bác sĩ phụ trách.${k.verify?' Mã kiểm chứng: '+k.verify:''}`,P,y,cw,36)+24;
  if(k.withdrawnAt){x.fillStyle='#b3261e';x.font=`800 30px ${FF}`;y=wrap(x,`ĐÃ RÚT ĐỒNG Ý LÚC ${fmt(k.withdrawnAt)}`,P,y,cw,40)+16}
- x.font=`400 22px ${FF}`;x.fillStyle='#4b5a53';y=wrap(x,'Người bệnh có thể rút lại đồng ý bất cứ lúc nào bằng cách báo cho bác sĩ phụ trách; bài đã đăng sẽ được gỡ. Hình ảnh chỉ được dùng sau khi đã che toàn bộ thông tin định danh.',P,y,cw,32)+P;
+ x.font=`400 22px ${FF}`;x.fillStyle='#4A6466';y=wrap(x,'Người bệnh có thể rút lại đồng ý bất cứ lúc nào bằng cách báo cho bác sĩ phụ trách; bài đã đăng sẽ được gỡ. Hình ảnh chỉ được dùng sau khi đã che toàn bộ thông tin định danh.',P,y,cw,32)+P;
  const o=document.createElement('canvas');o.width=W;o.height=y;o.getContext('2d').drawImage(c,0,0);saveFile(`phieu-dong-y-${k.code}.png`,o.toDataURL('image/png'))}
 
 /* ---------- step 3: images ---------- */
@@ -634,16 +636,16 @@ let tc;['cdT','cd1','cd2','cd3'].forEach(id=>$('#'+id).addEventListener('input',
 $('#s5Go').onclick=()=>go(6);
 
 async function cardCanvas(c){await fontsReady();const W=1080,H=1350,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');x.textBaseline='top';
- x.fillStyle='#fff';x.fillRect(0,0,W,H);x.fillStyle='#00875a';x.fillRect(0,0,W,120);x.fillStyle='#fff';x.font=`600 30px ${FF}`;x.fillText(c.specialty,60,44);x.font=`400 26px ${FF}`;const g='Giáo dục sức khỏe';x.fillText(g,W-60-x.measureText(g).width,48);
- x.fillStyle='#0b1510';x.font=`800 58px ${FF}`;let y=wrap(x,(c.card&&c.card.t)||c.summary.msg,60,160,W-120,66)+24;
+ x.fillStyle='#fff';x.fillRect(0,0,W,H);x.fillStyle='#85CED1';x.fillRect(0,0,W,120);x.fillStyle='#0B2E30';x.font=`600 30px ${FF}`;x.fillText(c.specialty,60,44);x.font=`400 26px ${FF}`;const g='Giáo dục sức khỏe';x.fillText(g,W-60-x.measureText(g).width,48);
+ x.fillStyle='#0B2E30';x.font=`800 58px ${FF}`;let y=wrap(x,(c.card&&c.card.t)||c.summary.msg,60,160,W-120,66)+24;
  const imgs=c.images;let A=imgs.find(i=>i.label==='Trước'),B=imgs.find(i=>i.label==='Sau');let pair=A&&B?[A,B]:imgs.slice(0,2);
  const top=Math.max(y,330),bot=980,ih=bot-top;const drawFit=(im,X,Y,w,h)=>{x.fillStyle='#000';x.fillRect(X,Y,w,h);const s=Math.min(w/im.width,h/im.height);const dw=im.width*s,dh=im.height*s;x.drawImage(im,X+(w-dw)/2,Y+(h-dh)/2,dw,dh)};
- const pill=(t,X,Y)=>{x.font=`800 28px ${FF}`;const w=x.measureText(t).width+32;x.fillStyle='#ffd6e0';x.fillRect(X,Y,w,48);x.fillStyle='#7a1530';x.fillText(t,X+16,Y+8)};
+ const pill=(t,X,Y)=>{x.font=`800 28px ${FF}`;const w=x.measureText(t).width+32;x.fillStyle='#FFFFFF';x.fillRect(X,Y,w,48);x.fillStyle='#0E6E73';x.fillText(t,X+16,Y+8)};
  if(pair.length===2){const w=(W-120-16)/2;for(let i=0;i<2;i++){const im=await loadImg(pair[i].data);drawFit(im,60+i*(w+16),top,w,ih);if(c.scope.ba&&pair[i].label!=='Ca')pill(pair[i].label,60+i*(w+16)+14,top+14)}}
  else if(pair.length===1){const im=await loadImg(pair[0].data);drawFit(im,60,top,W-120,ih);if(c.scope.ba&&pair[0].label!=='Ca')pill(pair[0].label,74,top+14)}
  x.font=`600 20px ${FF}`;x.fillStyle='rgba(255,255,255,.85)';const wm='Đã được người bệnh đồng ý · Ảnh đã ẩn danh';x.fillText(wm,W-60-14-x.measureText(wm).width,bot-34);
- y=bot+36;x.font=`400 34px ${FF}`;for(const l of ((c.card&&c.card.l)||[]).filter(Boolean)){x.fillStyle='#00875a';x.fillRect(60,y+14,14,14);x.fillStyle='#0b1510';y=wrap(x,l,96,y,W-156,44)+14;if(y>1220)break}
- x.fillStyle='#ffd6e0';x.fillRect(0,H-96,W,96);x.fillStyle='#7a1530';x.font=`600 26px ${FF}`;x.fillText('✓ Đã được người bệnh đồng ý',60,H-62);x.font=`400 24px ${FF}`;const r=`${c.doctor} · ${c.code}`;x.fillText(r,W-60-x.measureText(r).width,H-60);
+ y=bot+36;x.font=`400 34px ${FF}`;for(const l of ((c.card&&c.card.l)||[]).filter(Boolean)){x.fillStyle='#0E6E73';x.fillRect(60,y+14,14,14);x.fillStyle='#0B2E30';y=wrap(x,l,96,y,W-156,44)+14;if(y>1220)break}
+ x.fillStyle='#E6F5F6';x.fillRect(0,H-96,W,96);x.fillStyle='#0A5C60';x.font=`600 26px ${FF}`;x.fillText('✓ Đã được người bệnh đồng ý',60,H-62);x.font=`400 24px ${FF}`;const r=`${c.doctor} · ${c.code}`;x.fillText(r,W-60-x.measureText(r).width,H-60);
  return cv}
 async function drawCard(){try{const cv=await cardCanvas(cur);$('#cardImg').src=cv.toDataURL('image/jpeg',.9)}catch(e){}}
 
