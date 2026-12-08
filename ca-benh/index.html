@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#85CED1">
 <title>Ca bệnh an toàn</title>
-<meta name="claude:search" content="Ứng dụng di động tiếng Việt giúp bác sĩ đưa hình ảnh ca bệnh lên truyền thông theo 6 bước có khóa: tạo ca với mã ẩn danh, lấy đồng ý của người bệnh bằng checklist và chữ ký tay trên màn hình, che thông tin trên ảnh ngay trên máy, nhập tóm tắt, nhờ Claude viết nháp bài và thẻ tóm tắt, rồi bác sĩ duyệt. Giao diện trắng sạch và xanh aqua (Pantone Aqua Splash) kiểu phòng khám, có thanh tiến trình. Giống công cụ quản lý đồng ý (consent) và ẩn danh ảnh y khoa.">
+<meta name="claude:search" content="Ứng dụng di động tiếng Việt giúp bác sĩ đưa hình ảnh ca bệnh lên truyền thông theo 6 bước có khóa: tạo ca với mã ẩn danh, lấy đồng ý của người bệnh bằng checklist và chữ ký tay trên màn hình, che thông tin trên ảnh ngay trên máy (có tự dò chữ, mũi tên, khoanh, cắt ảnh), nhập tóm tắt, nhờ Claude viết nháp bài và thẻ tóm tắt kiểu poster, rồi bác sĩ duyệt. Có trang giấy phép mã nguồn mở, căn cứ pháp lý và miễn trừ trách nhiệm. Giao diện trắng sạch và xanh aqua (Pantone Aqua Splash) kiểu phòng khám, có thanh tiến trình. Giống công cụ quản lý đồng ý (consent) và ẩn danh ảnh y khoa.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap" rel="stylesheet">
@@ -135,7 +135,12 @@ summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--mute);min-heig
 #ed .btn.pri{background:#85ced1;color:#062022;border-color:#85ced1}
 #ed .ck input{accent-color:#85ced1}
 #ed .ck{background:#133638;border-color:#2a5558;color:#e3f4f4;margin:0}
+#ed .tool[aria-pressed=true]{background:#85ced1;color:#062022;border-color:#85ced1}
+.edscroll{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:6px}.edscroll .btn{flex:1 0 auto;padding:8px 10px;font-size:14px;min-height:42px}
+.ednote{margin:0;font-size:14px;color:#ffe08a}
 #ed select{background:#133638;color:#e3f4f4;border-color:#2a5558;width:auto;min-height:44px}
+.foot{margin-top:32px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)}.foot p{margin:6px 0 0}.foot button{background:none;border:0;padding:6px 0;color:var(--em);font:600 14px/1.4 "Be Vietnam Pro",system-ui,sans-serif;text-decoration:underline;cursor:pointer;min-height:44px;text-align:start}
+table.lic{width:100%;border-collapse:collapse;font-size:14px}table.lic th,table.lic td{text-align:start;vertical-align:top;padding:8px 6px;border-bottom:1px solid var(--line)}table.lic th{font-size:13px;color:var(--mute)}.lf{white-space:nowrap}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;z-index:60;max-width:calc(100% - 32px);box-shadow:0 6px 24px rgba(0,0,0,.25)}
 .toast[hidden]{display:none}
 .spin{display:inline-block;width:16px;height:16px;border:2.5px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .8s linear infinite}
@@ -171,14 +176,62 @@ summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--mute);min-heig
   <h2>Các ca trên máy này</h2>
   <div id="caseList"></div>
   <div id="remoteList"></div>
-  <h2>Ghi chú phiên bản 0.1</h2>
+  <h2>Ghi chú phiên bản 0.2</h2>
   <ul class="notes">
     <li>Bản này nhận ảnh JPG/PNG (ảnh chụp hoặc ảnh xuất từ PACS). Ảnh DICOM (.dcm) sẽ được hỗ trợ ở phiên bản sau, kèm xóa tag định danh theo chuẩn DICOM PS3.15.</li>
-    <li>Che thủ công bằng ngón tay. Che mặt tự động (nhận diện khuôn mặt chạy trên máy) dự kiến ở bản sau.</li>
+    <li>Bước 3 có nút “Tự dò chữ trên ảnh” (tesseract.js, chạy trên máy, ảnh không rời thiết bị): tự che dòng chữ giống tên, ngày, mã số và gợi ý các dòng khác. Có thêm mũi tên, khoanh, nhãn chữ và cắt ảnh. Che mặt tự động dự kiến ở bản sau.</li>
     <li>Dữ liệu chỉ nằm trong trình duyệt của máy này, chia hai kho: hồ sơ đồng ý (có danh tính) và gói truyền thông (chỉ mã ca). Chưa có đồng bộ, phân quyền theo bệnh viện.</li>
     <li>Checklist đồng ý đang dùng bản dựng theo Luật BVDLCN 91/2025, NĐ 356/2025, Luật KBCB 15/2023, BLDS Điều 32. Khi có mẫu đồng ý riêng của bệnh viện, nội dung mẫu đó sẽ thay thế. Cần pháp chế rà trước khi dùng thật.</li>
     <li>Claude chỉ nhận ảnh đã ẩn danh và chỉ khi người bệnh cho phép. Claude không chẩn đoán; bài chỉ được xuất sau khi bác sĩ duyệt.</li>
   </ul>
+</section>
+
+<section id="v-legal" hidden>
+  <h1>Pháp lý, giấy phép và miễn trừ trách nhiệm</h1>
+  <p class="lead">Phiên bản điều khoản 1 · cập nhật 12/2026. Đọc trước khi dùng với dữ liệu người bệnh thật.</p>
+  <div id="lgAccept" class="warnbox" hidden>
+    <b>Bạn chưa chấp nhận điều khoản sử dụng.</b>
+    <label class="ck" style="margin-top:10px"><input type="checkbox" id="lgOk"><span>Tôi đã đọc và đồng ý với điều khoản sử dụng và miễn trừ trách nhiệm dưới đây.</span></label>
+    <div class="acts"><button class="btn pri grow" id="lgGo" type="button">Đồng ý và bắt đầu</button></div>
+  </div>
+
+  <h2>1. Miễn trừ trách nhiệm</h2>
+  <ul class="notes">
+    <li><b>Công cụ hỗ trợ quy trình, không phải thiết bị y tế.</b> Ứng dụng không chẩn đoán, không đưa ra chỉ định điều trị và không thay thế ý kiến chuyên môn của bác sĩ.</li>
+    <li><b>AI và công cụ tự dò chữ có thể sai hoặc sót.</b> Bản nháp của Claude, các gợi ý che chữ và mọi chú thích chỉ để bác sĩ tham khảo. Bác sĩ phải tự kiểm tra toàn bộ ảnh và nội dung trước khi duyệt.</li>
+    <li><b>Người duyệt chịu trách nhiệm.</b> Dòng “Nội dung được xác nhận bởi bác sĩ chuyên khoa có chuyên môn” chỉ được in sau khi bác sĩ bấm duyệt ở bước 6. Người bấm duyệt xác nhận mình là bác sĩ chuyên khoa có chuyên môn phù hợp với ca bệnh và chịu trách nhiệm về nội dung chuyên môn của bài và thẻ.</li>
+    <li><b>Mẫu đồng ý chỉ để tham khảo.</b> Checklist được dựng theo các quy định nêu ở mục 2, không phải tư vấn pháp lý. Pháp chế của cơ sở khám chữa bệnh cần rà soát, hoặc thay bằng mẫu của bệnh viện, trước khi dùng thật.</li>
+    <li><b>Nội dung giáo dục sức khỏe, không phải quảng cáo.</b> Ứng dụng chặn các cụm từ mang giọng quảng cáo, nhưng không bảo đảm phát hiện hết. Nếu đơn vị dùng nội dung cho mục đích quảng cáo dịch vụ khám chữa bệnh, phải làm đủ thủ tục quảng cáo theo pháp luật.</li>
+    <li><b>Dữ liệu do đơn vị sử dụng quản lý.</b> Dữ liệu nằm trên trình duyệt của máy đang dùng, hoặc trên Google Sheet và Drive của tài khoản đơn vị kết nối. Ứng dụng không gửi dữ liệu về máy chủ của bên phát triển. Ảnh chỉ gửi tới Claude (Anthropic) khi người bệnh đã đồng ý cho AI xử lý ảnh đã ẩn danh. Đơn vị chịu trách nhiệm phân quyền, bảo mật tài khoản và lưu trữ theo quy định.</li>
+    <li><b>Cung cấp nguyên trạng.</b> Ứng dụng là bản thử nghiệm (phiên bản 0.2), có thể còn lỗi. Trong phạm vi pháp luật cho phép, bên phát triển không chịu trách nhiệm đối với thiệt hại phát sinh từ việc dùng ứng dụng sai quy trình, bỏ qua bước kiểm tra, hoặc đăng nội dung chưa được người bệnh đồng ý.</li>
+  </ul>
+
+  <h2>2. Căn cứ pháp lý tại Việt Nam</h2>
+  <p class="note">Danh mục để tham khảo, cập nhật đến 12/2026. Luôn đối chiếu văn bản đang có hiệu lực; pháp chế đơn vị là người quyết định.</p>
+  <ul class="notes">
+    <li><b>Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15</b> và <b>Nghị định 356/2025/NĐ-CP</b> hướng dẫn thi hành: dữ liệu sức khỏe là dữ liệu cá nhân nhạy cảm; phải có sự đồng ý rõ ràng, tự nguyện của chủ thể dữ liệu, và chủ thể được rút lại đồng ý. <i>Trong app:</i> người bệnh tự tích từng mục, không tích sẵn; có rút đồng ý và cờ gỡ bài; hồ sơ đồng ý (có danh tính) tách riêng khỏi gói truyền thông (chỉ mã ca).</li>
+    <li><b>Luật Khám bệnh, chữa bệnh số 15/2023/QH15:</b> người bệnh được giữ bí mật thông tin về tình trạng sức khỏe và đời tư trong hồ sơ bệnh án. <i>Trong app:</i> ảnh được vẽ lại để xóa EXIF/GPS, che thông tin định danh ngay trên máy, quét chữ có dấu hiệu lộ danh tính.</li>
+    <li><b>Bộ luật Dân sự 2015, Điều 32 (quyền của cá nhân đối với hình ảnh):</b> sử dụng hình ảnh của cá nhân phải được người đó đồng ý; người chưa đủ 15 tuổi cần người đại diện theo pháp luật đồng ý. <i>Trong app:</i> nhánh người đại diện ký thay, lựa chọn che mặt hoặc không đồng ý ảnh lâm sàng.</li>
+    <li><b>Luật Quảng cáo và các văn bản sửa đổi, bổ sung</b>, quy định về quảng cáo dịch vụ khám bệnh, chữa bệnh: không nêu giá, khuyến mãi, cam kết kết quả, so sánh tuyệt đối, lời chứng thực của người bệnh. <i>Trong app:</i> bước 6 quét giọng quảng cáo trong bài và thẻ; có giọng quảng cáo thì không duyệt được.</li>
+    <li><b>Luật Sở hữu trí tuệ</b> và quy định về quản lý hồ sơ bệnh án: ảnh chẩn đoán, hồ sơ thuộc quản lý của cơ sở khám chữa bệnh; cần được đơn vị cho phép trước khi sử dụng cho truyền thông.</li>
+  </ul>
+
+  <h2>3. Giấy phép mã nguồn mở và dịch vụ bên thứ ba</h2>
+  <p class="note">Ứng dụng giữ nguyên thông báo bản quyền và giấy phép của các thành phần dưới đây, không sửa mã nguồn của chúng. Toàn văn Apache License 2.0: <a href="https://www.apache.org/licenses/LICENSE-2.0" target="_blank" rel="noopener">apache.org/licenses/LICENSE-2.0</a>.</p>
+  <div class="scroll"><table class="lic">
+    <thead><tr><th>Thành phần</th><th>Dùng để</th><th>Giấy phép</th></tr></thead>
+    <tbody>
+      <tr><td><a href="https://github.com/naptha/tesseract.js" target="_blank" rel="noopener">tesseract.js</a> 7.0.0</td><td>Tự dò chữ trên ảnh, chạy trên máy</td><td>Apache-2.0 <a class="lf" href="tess/licenses/tesseract.js-LICENSE.txt" target="_blank" rel="noopener">bản giấy phép</a></td></tr>
+      <tr><td><a href="https://github.com/naptha/tesseract.js-core" target="_blank" rel="noopener">tesseract.js-core</a> 7.0.0</td><td>Bản WebAssembly của <a href="https://github.com/tesseract-ocr/tesseract" target="_blank" rel="noopener">Tesseract OCR</a> (Apache-2.0) kèm <a href="http://www.leptonica.org" target="_blank" rel="noopener">Leptonica</a> (giấy phép kiểu BSD)</td><td>Apache-2.0 <a class="lf" href="tess/licenses/tesseract.js-core-LICENSE.txt" target="_blank" rel="noopener">bản giấy phép</a></td></tr>
+      <tr><td>Dữ liệu ngôn ngữ eng (<a href="https://github.com/tesseract-ocr/tessdata_best" target="_blank" rel="noopener">tessdata</a>, gói @tesseract.js-data/eng 1.0.0)</td><td>Mô hình nhận dạng chữ</td><td>Apache-2.0 (dữ liệu), MIT (gói)</td></tr>
+      <tr><td>buffer, ieee754, regenerator-runtime, zlib.js</td><td>Thư viện đóng gói sẵn trong worker của tesseract.js</td><td>MIT, BSD-3-Clause <a class="lf" href="tess/licenses/worker-bundled-notices.txt" target="_blank" rel="noopener">thông báo</a></td></tr>
+      <tr><td><a href="https://github.com/bettergui/BeVietnamPro" target="_blank" rel="noopener">Be Vietnam Pro</a> (Google Fonts)</td><td>Phông chữ giao diện và thẻ</td><td>SIL Open Font License 1.1</td></tr>
+      <tr><td>Claude API (Anthropic)</td><td>Soạn bản nháp ở bước 5</td><td>Dịch vụ, theo điều khoản của Anthropic; không phải mã nguồn mở</td></tr>
+      <tr><td>Google Apps Script, Sheets, Drive</td><td>Lưu dữ liệu khi kết nối Sheet</td><td>Dịch vụ, theo điều khoản của Google</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Mã nguồn của chính ứng dụng thuộc chủ sở hữu dự án và chưa được công bố theo giấy phép mã nguồn mở. Chữ ký, che ảnh, vẽ thẻ được viết riêng, không dùng thư viện ngoài.</p>
+  <p class="note">Điều khoản đã chấp nhận: <span id="lgWhen">chưa</span></p>
 </section>
 
 <section id="v-1" hidden>
@@ -280,12 +333,14 @@ summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--mute);min-heig
   <div id="aiOut"></div>
   <div id="cardBox" hidden>
     <h2>Thẻ tóm tắt ca bệnh</h2>
-    <p class="note">Khổ 4:5 (1080×1350) cho Facebook/Instagram, có dấu “Đã được người bệnh đồng ý”. Sửa chữ bên dưới, thẻ cập nhật ngay. Không ghi tên hay chữ viết tắt tên người bệnh.</p>
+    <p class="note">Chọn khổ 4:5, 1:1 hoặc 9:16. Thẻ có dấu “Đã được người bệnh đồng ý”. Sửa chữ bên dưới, thẻ cập nhật ngay. Không ghi tên hay chữ viết tắt tên người bệnh.</p>
+    <div class="tabs" id="cdFmt" role="group" aria-label="Khổ thẻ"><button type="button" data-fmt="45" aria-pressed="true">4:5 Facebook</button><button type="button" data-fmt="11" aria-pressed="false">1:1 vuông</button><button type="button" data-fmt="916" aria-pressed="false">9:16 Story</button></div>
     <img id="cardImg" class="cardprev" alt="Xem trước thẻ tóm tắt ca bệnh">
+    <div class="warnbox" id="cdWarn" hidden></div>
     <label class="f" for="cdT">Tiêu đề lớn</label><input type="text" id="cdT" maxlength="80" placeholder="VD: Bơm cement đốt sống ngực">
     <label class="f" for="cdH">Dòng nổi bật (nền xanh)</label><input type="text" id="cdH" maxlength="40" placeholder="VD: Người bệnh 101 tuổi">
     <label class="f" for="cdS">Câu phụ</label><input type="text" id="cdS" maxlength="140">
-    <label class="f" for="cdL">Tóm tắt ca bệnh (mỗi dòng một ý)</label><textarea id="cdL" rows="6"></textarea>
+    <label class="f" for="cdL">Tóm tắt ca bệnh (mỗi dòng một ý, nên 4–5 ý, mỗi ý khoảng 10 từ)</label><textarea id="cdL" rows="6"></textarea>
     <div id="cdC1w"><label class="f" for="cdC1">Chú thích ảnh 1</label><input type="text" id="cdC1" maxlength="40"></div>
     <div id="cdC2w"><label class="f" for="cdC2">Chú thích ảnh 2</label><input type="text" id="cdC2" maxlength="40"></div>
     <label class="f" for="cdQ">Lời nhắn của bác sĩ (khung trích dẫn)</label><textarea id="cdQ" rows="3"></textarea>
@@ -305,22 +360,32 @@ summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--mute);min-heig
   <div id="rvExp"></div>
   <label class="ck"><input type="checkbox" id="rv1"><span>Ảnh và bài <b>không còn thông tin định danh</b> (tên, mã BN, ngày, địa chỉ, mặt nếu phải che).</span></label>
   <label class="ck"><input type="checkbox" id="rv2"><span>Bài <b>không mang giọng quảng cáo</b>: không giá, khuyến mãi, cam kết kết quả, lời cảm ơn, kêu gọi đặt lịch.</span></label>
-  <label class="ck"><input type="checkbox" id="rv3"><span>Tôi đã kiểm tra nội dung chuyên môn và <b>chịu trách nhiệm</b> về bài viết.</span></label>
+  <label class="ck"><input type="checkbox" id="rv3"><span>Tôi là <b>bác sĩ chuyên khoa có chuyên môn phù hợp</b> với ca này, đã kiểm tra nội dung chuyên môn và <b>chịu trách nhiệm</b> về bài viết và thẻ.</span></label>
   <div class="acts"><button class="btn pri grow" id="rvOk" type="button" disabled>Duyệt bài</button></div>
   <div id="rvDone" hidden></div>
 </section>
 </main>
+<footer class="wrap foot"><button type="button" id="toLegal">Giấy phép mã nguồn mở · Căn cứ pháp lý · Miễn trừ trách nhiệm</button><p>Công cụ hỗ trợ truyền thông giáo dục sức khỏe. Không chẩn đoán, không thay thế ý kiến chuyên môn; bác sĩ duyệt và chịu trách nhiệm nội dung.</p></footer>
 
-<div id="ed" class="modal" hidden role="dialog" aria-modal="true" aria-label="Che thông tin trên ảnh">
-  <div class="edbar"><b>Kéo ngón tay để vẽ ô đen</b><span id="edInfo"></span></div>
+<div id="ed" class="modal" hidden role="dialog" aria-modal="true" aria-label="Che và chú thích ảnh">
+  <div class="edbar"><b id="edHint">Kéo ngón tay để vẽ ô đen</b><span id="edInfo"></span></div>
+  <div class="edtools edscroll" role="group" aria-label="Công cụ">
+    <button class="btn tool" type="button" data-tool="box" aria-pressed="true">Che đen</button>
+    <button class="btn tool" type="button" data-tool="arrow" aria-pressed="false">Mũi tên</button>
+    <button class="btn tool" type="button" data-tool="ring" aria-pressed="false">Khoanh</button>
+    <button class="btn tool" type="button" data-tool="text" aria-pressed="false">Nhãn chữ</button>
+    <button class="btn tool" type="button" data-tool="crop" aria-pressed="false">Cắt ảnh</button>
+  </div>
   <div id="edWrap"><canvas id="edc"></canvas></div>
   <div class="edtools">
+    <button class="btn" id="edOcr" type="button">Tự dò chữ trên ảnh</button>
     <button class="btn" id="edUndo" type="button">Hoàn tác</button>
-    <button class="btn" id="edClear" type="button">Bỏ hết ô che</button>
+    <button class="btn" id="edClear" type="button">Bỏ hết</button>
     <select id="edLabel" aria-label="Nhãn ảnh"></select>
   </div>
+  <p class="ednote" id="edNote" hidden></p>
   <label class="ck" id="edFaceL"><input type="checkbox" id="edFace"><span>Đã che toàn bộ khuôn mặt (người bệnh yêu cầu)</span></label>
-  <label class="ck"><input type="checkbox" id="edOk"><span>Tôi đã kiểm tra, ảnh không còn thông tin định danh</span></label>
+  <label class="ck"><input type="checkbox" id="edOk"><span>Tôi đã tự kiểm tra toàn bộ ảnh, không còn thông tin định danh (công cụ tự dò chỉ hỗ trợ, có thể sót)</span></label>
   <div class="edtools">
     <button class="btn" id="edCancel" type="button">Hủy</button>
     <button class="btn pri" id="edSave" type="button" style="flex:1">Lưu ảnh đã ẩn danh</button>
@@ -413,9 +478,9 @@ const addMonths=(t,m)=>{const d=new Date(t);d.setMonth(d.getMonth()+m);return d.
 /* ---------- step state ---------- */
 function doneArr(c){if(!c)return [0,0,0,0,0,0].map(()=>false);const s1=!!(c.code&&c.specialty&&c.doctor);const s2=s1&&!!c.scope&&!c.withdrawn;const s3=s2&&c.images.length>0&&c.images.every(i=>i.ok);const s4=s3&&!!(c.summary.dx&&c.summary.msg);const s5=s4&&!!c.post;const s6=s5&&!!c.review;return [s1,s2,s3,s4,s5,s6]}
 function canGo(n){if(n===1)return true;const d=doneArr(cur);return d[n-2]}
-function go(n){if(n!=='home'&&!canGo(n)){const d=doneArr(cur);if(cur&&cur.withdrawn&&n>=3)toast('Người bệnh đã rút đồng ý. Các bước sau bị khóa.');else{const k=d.indexOf(false)+1;toast(`Hoàn tất bước ${k} · ${STEPN[k-1]} trước`)}return}view=n;render();scrollTo(0,0)}
+function go(n){if(typeof n==='number'&&!canGo(n)){const d=doneArr(cur);if(cur&&cur.withdrawn&&n>=3)toast('Người bệnh đã rút đồng ý. Các bước sau bị khóa.');else{const k=d.indexOf(false)+1;toast(`Hoàn tất bước ${k} · ${STEPN[k-1]} trước`)}return}view=n;render();scrollTo(0,0)}
 function renderRail(){const d=doneArr(cur);$('#steps').innerHTML=STEPN.map((s,i)=>{const n=i+1;const cls=view===n?'now':d[i]?'done':canGo(n)?'':'lock';return `<li><button type="button" class="${cls}" data-go="${n}" aria-label="Bước ${n}: ${s}${canGo(n)?'':' (đang khóa)'}"${view===n?' aria-current="step"':''}><i>${d[i]&&view!==n?'✓':n}</i><span>${s}</span></button></li>`}).join('');$('#barFill').style.width=(d.filter(Boolean).length/6*100)+'%'}
-function render(){$$('main>section').forEach(s=>s.hidden=s.id!=='v-'+view);const inCase=view!=='home';$('#rail').hidden=!inCase;$('#toHome').hidden=!inCase;$('#hdCode').hidden=!(inCase&&cur);if(cur)$('#hdCode').textContent=cur.code;if(inCase)renderRail();({home:rHome,1:r1,2:r2,3:r3,4:r4,5:r5,6:r6})[view]()}
+function render(){$$('main>section').forEach(s=>s.hidden=s.id!=='v-'+view);const inCase=typeof view==='number';$('#rail').hidden=!inCase;$('#toHome').hidden=view==='home';$('#hdCode').hidden=!(inCase&&cur);if(cur)$('#hdCode').textContent=cur.code;if(inCase)renderRail();({home:rHome,legal:rLegal,1:r1,2:r2,3:r3,4:r4,5:r5,6:r6})[view]()}
 
 /* ---------- home ---------- */
 function statusOf(c){const d=doneArr(c);if(c.withdrawn)return 'Đã rút đồng ý';if(d[5])return 'Đã duyệt';const k=d.indexOf(false)+1;return `Đang ở bước ${k}/6 · ${STEPN[k-1]}`}
@@ -436,7 +501,7 @@ $('#caseList').addEventListener('click',async e=>{const b=e.target.closest('[dat
  else if(a==='withdraw')withdraw(c);
  else if(a==='takedown'){c.takedownAt=Date.now();log(c,'Bác sĩ xác nhận đã gỡ bài',c.cloud);if(c.cloud&&cloud.ok)enqueue(()=>gcall('takedown',{code:c.code,who:c.doctor}));put('cases',c);rHome()}
  else if(a==='delete'){if(await ask(`Xóa vĩnh viễn ca <b>${esc(c.code)}</b>, gồm hồ sơ đồng ý và ảnh trên máy này? ${(c.posted||[]).length?'Bài đã đăng phải được gỡ riêng trên từng kênh.':''}`,'Xóa vĩnh viễn','warn')){if(c.cloud){if(!cloud.ok){toast('Cần kết nối Sheet để xóa cả dữ liệu trên Sheet và Drive');return}try{await gcall('deleteCase',{code:c.code,who:c.doctor})}catch(e){toast('Không xóa được trên Sheet: '+e.message);return}}del('cases',c.id);del('consents',c.id);if(cur&&cur.id===c.id)cur=null;rHome();toast('Đã xóa ca '+c.code)}}});
-$('#newCase').onclick=()=>{cur=null;resetForms();go(1)};
+$('#newCase').onclick=async()=>{if(!termsOk()&&!await termsGate())return;cur=null;resetForms();go(1)};
 $('#toHome').onclick=()=>go('home');
 $('#steps').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(+b.dataset.go)});
 
@@ -538,7 +603,7 @@ let pendingType='';
 function r3(){const s=cur.scope;
  $('#types').innerHTML=TYPES.map(t=>allowed(s,t.k)?`<button type="button" class="type" data-type="${t.k}"><b>+ ${t.n}</b><small>${t.d}${t.k==='clinical'&&s.clinical==='mask'?' · bắt buộc che mặt':''}</small></button>`:`<div class="type off" aria-disabled="true"><b>🔒 ${t.n}</b><small>Người bệnh không cho phép</small></div>`).join('');
  const lab=i=>s.ba?`<select data-lab="${esc(i.id)}" aria-label="Nhãn"><option value="">Chọn nhãn</option><option${i.label==='Trước'?' selected':''}>Trước</option><option${i.label==='Sau'?' selected':''}>Sau</option></select>`:'';
- $('#imgs').innerHTML=cur.images.map(i=>`<div class="im"><div class="ph"><img src="${i.data}" alt="Ảnh đã ẩn danh"></div><div class="meta"><div class="row"><span class="tag g">${i.type==='imaging'?'Chẩn đoán HA':'Lâm sàng'}</span>${s.ba?'':'<span class="tag g">Ảnh ca</span>'}<span class="tag g">Đã xóa EXIF · ${i.rects} ô che</span></div>${lab(i)}<div class="row"><button class="btn" data-edit="${esc(i.id)}" type="button">Che thêm</button><button class="btn warn" data-del="${esc(i.id)}" type="button">Xóa</button></div></div></div>`).join('')||'<div class="empty" style="grid-column:1/-1">Chưa có ảnh. Chọn loại ảnh ở trên.</div>';
+ $('#imgs').innerHTML=cur.images.map(i=>`<div class="im"><div class="ph"><img src="${i.data}" alt="Ảnh đã ẩn danh"></div><div class="meta"><div class="row"><span class="tag g">${i.type==='imaging'?'Chẩn đoán HA':'Lâm sàng'}</span>${s.ba?'':'<span class="tag g">Ảnh ca</span>'}<span class="tag g">Đã xóa EXIF · ${i.rects} ô che</span></div>${lab(i)}<div class="row"><button class="btn" data-edit="${esc(i.id)}" type="button">Che, chú thích thêm</button><button class="btn warn" data-del="${esc(i.id)}" type="button">Xóa</button></div></div></div>`).join('')||'<div class="empty" style="grid-column:1/-1">Chưa có ảnh. Chọn loại ảnh ở trên.</div>';
  if(s.ba)$('#imgs').insertAdjacentHTML('afterbegin','<p class="note" style="grid-column:1/-1;margin:0">Người bệnh cho phép ảnh trước – sau: gắn nhãn Trước/Sau cho từng ảnh.</p>')}
 $('#types').addEventListener('click',e=>{const b=e.target.closest('[data-type]');if(!b)return;pendingType=b.dataset.type;$('#file').value='';$('#file').click()});
 $('#file').addEventListener('change',async()=>{const f=$('#file').files[0];if(!f||!pendingType||!cur||!cur.scope||!allowed(cur.scope,pendingType))return;
@@ -552,33 +617,91 @@ $('#imgs').addEventListener('click',async e=>{const ed=e.target.closest('[data-e
 $('#imgs').addEventListener('change',e=>{const s=e.target.closest('[data-lab]');if(!s)return;const i=cur.images.find(v=>v.id===s.dataset.lab);i.label=s.value;i.ok=!!s.value;if(cur.cloud&&i.fileId&&s.value){i.replace=i.fileId;i.fileId=''}save();pushImages(cur);renderRail()});
 $('#s3Go').onclick=()=>{if(!cur.images.length){toast('Thêm ít nhất một ảnh đã ẩn danh');return}if(cur.scope.ba&&cur.images.some(i=>!i.label)){toast('Gắn nhãn Trước/Sau cho mọi ảnh');return}go(4)};
 
-/* redaction editor */
+/* redaction + annotation editor */
 let ed=null;const edc=$('#edc');
-function openEditor(base,type,imgId,label){ed={base,type,imgId,rects:[],drag:null,prevRects:imgId?(cur.images.find(i=>i.id===imgId)||{}).rects||0:0};$('#edOk').checked=false;$('#edFace').checked=false;$('#edFaceL').hidden=!(type==='clinical'&&cur.scope.clinical==='mask');
+const HINT={box:'Kéo để vẽ ô đen · chạm vào ô để bỏ, chạm ô gợi ý vàng để che',arrow:'Kéo từ gốc tới đầu mũi tên',ring:'Kéo để khoanh vùng cần chú ý',text:'Chạm vào chỗ đặt nhãn, ví dụ “Gãy D8”',crop:'Kéo để chọn vùng giữ lại'};
+const RED='#FF3B4E';
+function openEditor(base,type,imgId,label){ed={base,type,imgId,ops:[],crop:null,hist:[],tool:'box',drag:null,prevRects:imgId?(cur.images.find(i=>i.id===imgId)||{}).rects||0:0};$('#edOk').checked=false;$('#edFace').checked=false;$('#edFaceL').hidden=!(type==='clinical'&&cur.scope.clinical==='mask');$('#edNote').hidden=true;$('#edOcr').disabled=false;
  const sel=$('#edLabel');if(cur.scope.ba){sel.hidden=false;sel.innerHTML=`<option value="">Nhãn: chọn Trước/Sau</option><option${label==='Trước'?' selected':''}>Trước</option><option${label==='Sau'?' selected':''}>Sau</option>`}else sel.hidden=true;
- $('#edInfo').textContent=`${base.width}×${base.height} px · đã vẽ lại, không còn EXIF/GPS`;$('#ed').hidden=false;document.body.style.overflow='hidden';edc.width=base.width;edc.height=base.height;requestAnimationFrame(()=>{fitEd();drawEd()})}
+ setTool('box');$('#edInfo').textContent=`${base.width}×${base.height} px · đã vẽ lại, không còn EXIF/GPS`;$('#ed').hidden=false;document.body.style.overflow='hidden';edc.width=base.width;edc.height=base.height;requestAnimationFrame(()=>{fitEd();drawEd()})}
+function setTool(t){ed.tool=t;$$('#ed [data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));$('#edHint').textContent=HINT[t]}
+$('#ed').addEventListener('click',e=>{const b=e.target.closest('[data-tool]');if(b&&ed)setTool(b.dataset.tool)});
 function fitEd(){if(!ed)return;const r=$('#edWrap').getBoundingClientRect();const s=Math.min(r.width/edc.width,r.height/edc.height);edc.style.width=Math.floor(edc.width*s)+'px';edc.style.height=Math.floor(edc.height*s)+'px'}
 const edRO=new ResizeObserver(()=>fitEd());edRO.observe($('#edWrap'));
 const nrm=d=>({x:Math.min(d.x0,d.x1),y:Math.min(d.y0,d.y1),w:Math.abs(d.x1-d.x0),h:Math.abs(d.y1-d.y0)});
-function drawEd(){const x=edc.getContext('2d');x.drawImage(ed.base,0,0);x.fillStyle='#000';for(const r of ed.rects)x.fillRect(r.x,r.y,r.w,r.h);if(ed.drag){const r=nrm(ed.drag);x.fillStyle='rgba(0,0,0,.8)';x.fillRect(r.x,r.y,r.w,r.h);x.strokeStyle='#ff6b8b';x.lineWidth=Math.max(2,edc.width/250);x.strokeRect(r.x,r.y,r.w,r.h)}}
+const snap=()=>{ed.hist.push(JSON.stringify({ops:ed.ops,crop:ed.crop}));if(ed.hist.length>60)ed.hist.shift()};
+function drawOps(x,W,final){const lw=Math.max(3,W/230);
+ for(const o of ed.ops){
+  if(o.k==='box'){if(o.sug){if(!final){x.fillStyle='rgba(255,224,138,.22)';x.fillRect(o.x,o.y,o.w,o.h);x.save();x.setLineDash([lw*2,lw*1.5]);x.strokeStyle='#ffe08a';x.lineWidth=lw*.8;x.strokeRect(o.x,o.y,o.w,o.h);x.restore()}continue}
+   x.fillStyle='#000';x.fillRect(o.x,o.y,o.w,o.h);if(o.auto&&!final){x.save();x.setLineDash([lw*2,lw*1.5]);x.strokeStyle='#85ced1';x.lineWidth=lw*.7;x.strokeRect(o.x,o.y,o.w,o.h);x.restore()}}
+  else if(o.k==='arrow'){const a=Math.atan2(o.y1-o.y0,o.x1-o.x0),hl=lw*5.5;const seg=(c,w)=>{x.strokeStyle=c;x.lineWidth=w;x.lineCap='round';x.lineJoin='round';x.beginPath();x.moveTo(o.x0,o.y0);x.lineTo(o.x1,o.y1);x.moveTo(o.x1-hl*Math.cos(a-.45),o.y1-hl*Math.sin(a-.45));x.lineTo(o.x1,o.y1);x.lineTo(o.x1-hl*Math.cos(a+.45),o.y1-hl*Math.sin(a+.45));x.stroke()};seg('rgba(255,255,255,.9)',lw*2.2);seg(RED,lw)}
+  else if(o.k==='ring'){const e=(c,w)=>{x.strokeStyle=c;x.lineWidth=w;x.beginPath();x.ellipse(o.x+o.w/2,o.y+o.h/2,Math.max(o.w/2,1),Math.max(o.h/2,1),0,0,7);x.stroke()};e('rgba(255,255,255,.9)',lw*2.2);e(RED,lw)}
+  else if(o.k==='text'){const f=Math.max(18,Math.round(W/38));x.font=`800 ${f}px ${FF}`;x.textBaseline='middle';const tw=x.measureText(o.t).width,ph=f*1.6,pw=tw+f*1.2,X=Math.min(Math.max(o.x,0),W-pw),Y=o.y-ph/2;rr(x,X,Y,pw,ph,ph/2);x.fillStyle=RED;x.fill();x.strokeStyle='#fff';x.lineWidth=Math.max(2,f/9);x.stroke();x.fillStyle='#fff';x.fillText(o.t,X+f*.6,o.y+1);x.textBaseline='top'}}}
+function drawEd(){const x=edc.getContext('2d'),W=edc.width,H=edc.height,lw=Math.max(2,W/250);x.drawImage(ed.base,0,0);drawOps(x,W,false);
+ if(ed.crop){const c=ed.crop;x.fillStyle='rgba(0,0,0,.6)';x.fillRect(0,0,W,c.y);x.fillRect(0,c.y+c.h,W,H-c.y-c.h);x.fillRect(0,c.y,c.x,c.h);x.fillRect(c.x+c.w,c.y,W-c.x-c.w,c.h);x.strokeStyle='#fff';x.lineWidth=lw;x.strokeRect(c.x,c.y,c.w,c.h)}
+ const d=ed.drag;if(d&&d.moved){const r=nrm(d);x.lineWidth=lw;
+  if(ed.tool==='box'){x.fillStyle='rgba(0,0,0,.8)';x.fillRect(r.x,r.y,r.w,r.h);x.strokeStyle='#ff6b8b';x.strokeRect(r.x,r.y,r.w,r.h)}
+  else if(ed.tool==='crop'){x.save();x.setLineDash([lw*3,lw*2]);x.strokeStyle='#fff';x.strokeRect(r.x,r.y,r.w,r.h);x.restore()}
+  else if(ed.tool==='arrow'||ed.tool==='ring'){const t=ed.ops;ed.ops=[ed.tool==='arrow'?{k:'arrow',x0:d.x0,y0:d.y0,x1:d.x1,y1:d.y1}:{k:'ring',...r}];drawOps(x,W,false);ed.ops=t}}}
+function finalCanvas(){const W=edc.width,H=edc.height,t=document.createElement('canvas');t.width=W;t.height=H;const x=t.getContext('2d');x.drawImage(ed.base,0,0);drawOps(x,W,true);
+ if(!ed.crop)return t;const c=ed.crop,o=document.createElement('canvas');o.width=Math.round(c.w);o.height=Math.round(c.h);o.getContext('2d').drawImage(t,c.x,c.y,c.w,c.h,0,0,o.width,o.height);return o}
 const ept=e=>{const r=edc.getBoundingClientRect();return {x:(e.clientX-r.left)*edc.width/r.width,y:(e.clientY-r.top)*edc.height/r.height}};
 let raf=0;
-edc.addEventListener('pointerdown',e=>{e.preventDefault();try{edc.setPointerCapture(e.pointerId)}catch(_){}const p=ept(e);ed.drag={x0:p.x,y0:p.y,x1:p.x,y1:p.y}});
-edc.addEventListener('pointermove',e=>{if(!ed||!ed.drag)return;e.preventDefault();const p=ept(e);ed.drag.x1=p.x;ed.drag.y1=p.y;if(!raf)raf=requestAnimationFrame(()=>{raf=0;drawEd()})});
-const endDrag=()=>{if(!ed||!ed.drag)return;const r=nrm(ed.drag);const min=edc.width/edc.getBoundingClientRect().width*8;if(r.w>min&&r.h>min)ed.rects.push(r);ed.drag=null;drawEd()};
+edc.addEventListener('pointerdown',e=>{e.preventDefault();try{edc.setPointerCapture(e.pointerId)}catch(_){}const p=ept(e);ed.drag={x0:p.x,y0:p.y,x1:p.x,y1:p.y,moved:false}});
+edc.addEventListener('pointermove',e=>{if(!ed||!ed.drag)return;e.preventDefault();const p=ept(e),d=ed.drag;d.x1=p.x;d.y1=p.y;const k=edc.width/edc.getBoundingClientRect().width;if(Math.hypot(d.x1-d.x0,d.y1-d.y0)>6*k)d.moved=true;if(!raf)raf=requestAnimationFrame(()=>{raf=0;drawEd()})});
+const endDrag=async()=>{if(!ed||!ed.drag)return;const d=ed.drag;ed.drag=null;const r=nrm(d),k=edc.width/edc.getBoundingClientRect().width,min=8*k,t=ed.tool;
+ if(!d.moved){
+  if(t==='box'){for(let i=ed.ops.length-1;i>=0;i--){const o=ed.ops[i];if(o.k==='box'&&d.x0>=o.x&&d.x0<=o.x+o.w&&d.y0>=o.y&&d.y0<=o.y+o.h){snap();if(o.sug){o.sug=false;o.auto=true}else ed.ops.splice(i,1);break}}}
+  else if(t==='text'){drawEd();const v=await dialog('<label class="f" for="dlgIn" style="margin-top:0">Nhãn ngắn trên ảnh</label><input type="text" id="dlgIn" maxlength="24" placeholder="VD: Gãy D8">',[['Hủy',false],['Thêm nhãn',true,'pri']]);const tx=v&&$('#dlgIn').value.trim();if(tx&&ed){snap();ed.ops.push({k:'text',x:d.x0,y:d.y0,t:tx})}}
+  drawEd();return}
+ if(t==='box'&&r.w>min&&r.h>min){snap();ed.ops.push({k:'box',...r})}
+ else if(t==='arrow'&&Math.hypot(r.w,r.h)>min*2){snap();ed.ops.push({k:'arrow',x0:d.x0,y0:d.y0,x1:d.x1,y1:d.y1})}
+ else if(t==='ring'&&r.w>min&&r.h>min){snap();ed.ops.push({k:'ring',...r})}
+ else if(t==='crop'&&r.w>min*6&&r.h>min*6){snap();ed.crop={x:Math.max(0,r.x),y:Math.max(0,r.y),w:Math.min(r.w,edc.width-Math.max(0,r.x)),h:Math.min(r.h,edc.height-Math.max(0,r.y))}}
+ drawEd()};
 edc.addEventListener('pointerup',endDrag);edc.addEventListener('pointercancel',endDrag);
-$('#edUndo').onclick=()=>{ed.rects.pop();drawEd()};
-$('#edClear').onclick=()=>{ed.rects=[];drawEd()};
+$('#edUndo').onclick=()=>{const h=ed.hist.pop();if(!h){toast('Không còn gì để hoàn tác');return}const v=JSON.parse(h);ed.ops=v.ops;ed.crop=v.crop;drawEd()};
+$('#edClear').onclick=()=>{snap();ed.ops=[];ed.crop=null;drawEd()};
+/* tự dò chữ: tesseract.js chạy trên máy, ảnh không rời thiết bị */
+const TESS_V='7.0.0';let tessP=null;
+function tessCfg(){const gas=!!(window.google&&google.script&&google.script.run),u=q=>new URL(q,location.href).href,cdn='https://cdn.jsdelivr.net/npm/';
+ return gas?{script:cdn+`tesseract.js@${TESS_V}/dist/tesseract.min.js`,opt:{workerPath:cdn+`tesseract.js@${TESS_V}/dist/worker.min.js`,corePath:cdn+`tesseract.js-core@${TESS_V}/`,langPath:cdn+'@tesseract.js-data/eng@1.0.0/4.0.0_best_int/',workerBlobURL:true}}
+  :{script:u('tess/tesseract.min.js'),opt:{workerPath:u('tess/worker.min.js'),corePath:u('tess/core/'),langPath:u('tess/lang/'),workerBlobURL:false}}}
+function loadScript(src){return new Promise((ok,no)=>{const sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=()=>no(new Error('load'));document.head.appendChild(sc)})}
+/* artifact: nạp dữ liệu ngôn ngữ (file .js base64) vào kho idb-keyval mà worker của tesseract.js đọc trước khi tải mạng */
+async function primeLang(){const K='./eng.traineddata';const db=await new Promise((ok,no)=>{const r=indexedDB.open('keyval-store');r.onupgradeneeded=()=>r.result.createObjectStore('keyval');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+ try{const has=await new Promise(ok=>{const q=db.transaction('keyval').objectStore('keyval').get(K);q.onsuccess=()=>ok(q.result!==undefined);q.onerror=()=>ok(false)});if(has)return;
+  if(!window.TESS_ENG_B64)await loadScript(new URL('tess/lang/eng.traineddata.js',location.href).href);const b=atob(window.TESS_ENG_B64),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);
+  await new Promise((ok,no)=>{const t=db.transaction('keyval','readwrite');t.objectStore('keyval').put(a,K);t.oncomplete=ok;t.onerror=()=>no(t.error)});window.TESS_ENG_B64=null}finally{db.close()}}
+function loadTess(src){if(window.Tesseract)return Promise.resolve();return tessP||(tessP=loadScript(src).catch(e=>{tessP=null;throw e}))}
+const SENS=/\d{1,4}\s*[\/.\-]\s*\d{1,2}\s*[\/.\-]\s*\d{1,4}|\d{5,}|\d{1,2}:\d{2}|(?:^|[^\p{L}])(?:name|patient|pat|dob|birth|born|sex|age|id|pid|mrn|acc|accession|study|ref|referring|physician|hosp|hospital|clinic|addr|bn|họ|tên|ngày|sinh|tuổi|giới|mã|bv|bệnh|viện|khoa|phòng|địa)(?=[^\p{L}]|$)/iu;
+$('#edOcr').onclick=async()=>{const b=$('#edOcr'),info=$('#edInfo'),me=ed;b.disabled=true;const old=info.textContent;let w=null;
+ try{info.textContent='Đang tải công cụ dò chữ (lần đầu vài MB)…';const cfg=tessCfg();const lim=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),ms))]);
+  await lim(loadTess(cfg.script),60000);if(!cfg.opt.workerBlobURL)await lim(primeLang(),60000);
+  w=await lim(Tesseract.createWorker('eng',1,{...cfg.opt,logger:m=>{if(m.status==='recognizing text')info.textContent=`Đang dò chữ… ${Math.round(m.progress*100)}%`}}),90000);
+  const r=await lim(w.recognize(me.base,{},{blocks:true}),120000);if(ed!==me)return;
+  const W=edc.width,H=edc.height,pad=Math.max(4,W/200),lines=[];
+  for(const bl of r.data.blocks||[])for(const pa of bl.paragraphs||[])for(const ln of pa.lines||[]){const ws=(ln.words||[]).filter(v=>v.confidence>=55&&/[\p{L}\d]/u.test(v.text)).sort((a,b)=>a.bbox.x0-b.bbox.x0);if(!ws.length)continue;
+   const segs=[];for(const v of ws){const g=segs[segs.length-1],lh=v.bbox.y1-v.bbox.y0;if(g&&v.bbox.x0-g[g.length-1].bbox.x1<lh*2.5)g.push(v);else segs.push([v])}
+   for(const g of segs){const x0=Math.min(...g.map(v=>v.bbox.x0)),y0=Math.min(...g.map(v=>v.bbox.y0)),x1=Math.max(...g.map(v=>v.bbox.x1)),y1=Math.max(...g.map(v=>v.bbox.y1));if((x1-x0)*(y1-y0)>W*H*.25)continue;
+   lines.push({t:g.map(v=>v.text).join(' '),x:Math.max(0,x0-pad),y:Math.max(0,y0-pad),w:Math.min(W,x1+pad)-Math.max(0,x0-pad),h:Math.min(H,y1+pad)-Math.max(0,y0-pad)})}}
+  snap();let nA=0,nS=0;for(const l of lines){const sens=SENS.test(l.t)||/^(?:[A-ZÀ-Ỹ]{2,}\s+){1,}[A-ZÀ-Ỹ]{1,}$/u.test(l.t);ed.ops.push({k:'box',x:l.x,y:l.y,w:l.w,h:l.h,auto:sens,sug:!sens});sens?nA++:nS++}
+  drawEd();info.textContent=old;
+  const n=$('#edNote');n.hidden=false;n.textContent=lines.length?`Đã tự che ${nA} dòng chữ giống tên, ngày, mã số (viền xanh) và gợi ý ${nS} dòng khác (khung vàng, chạm để che). Công cụ có thể sót chữ mờ, chữ nhỏ hoặc chữ viết tay: hãy tự kiểm tra lại toàn bộ ảnh.`:'Không dò thấy chữ nào. Công cụ có thể sót chữ mờ hoặc nhỏ: hãy tự kiểm tra lại toàn bộ ảnh.'}
+ catch(e){info.textContent=old;toast('Không chạy được công cụ dò chữ trên thiết bị này. Hãy che thủ công.')}
+ finally{if(w)w.terminate().catch(()=>{});if(ed===me)b.disabled=false}};
 const closeEd=()=>{$('#ed').hidden=true;document.body.style.overflow='';ed=null};
 $('#edCancel').onclick=closeEd;
 $('#edSave').onclick=async()=>{const lab=cur.scope.ba?$('#edLabel').value:'Ca';
  if(cur.scope.ba&&!lab){toast('Chọn nhãn Trước hoặc Sau');return}
  if(!$('#edFaceL').hidden&&!$('#edFace').checked){toast('Người bệnh yêu cầu che mặt: hãy che và xác nhận');return}
  if(!$('#edOk').checked){toast('Hãy tích xác nhận đã kiểm tra ảnh');return}
- if(!ed.rects.length&&!ed.prevRects&&!await ask('Bạn chưa che vùng nào. Chắc chắn ảnh không có tên, mã BN, ngày, tên bệnh viện hay khuôn mặt?','Ảnh đã sạch'))return;
- ed.drag=null;drawEd();const data=edc.toDataURL('image/jpeg',.92);const n=ed.prevRects+ed.rects.length;
- if(ed.imgId){const i=cur.images.find(v=>v.id===ed.imgId);i.data=data;i.rects=n;i.label=lab;i.ok=true;log(cur,'Che thêm trên một ảnh',cur.cloud);if(cur.cloud&&i.fileId){i.replace=i.fileId;i.fileId=''}}
- else{cur.images.push({id:uid(),type:ed.type,label:lab,data,rects:n,ok:true,at:Date.now(),w:edc.width,h:edc.height});log(cur,`Thêm ảnh ${ed.type==='imaging'?'chẩn đoán hình ảnh':'lâm sàng'}${cur.scope.ba?' ('+lab+')':''}: ẩn danh trên máy, ${n} ô che`,cur.cloud)}
+ const boxes=ed.ops.filter(o=>o.k==='box'&&!o.sug).length,notes=ed.ops.filter(o=>o.k!=='box').length,marks=ed.ops.filter(o=>o.k==='text').map(o=>o.t);
+ if(!boxes&&!ed.prevRects&&!await ask('Bạn chưa che vùng nào. Chắc chắn ảnh không có tên, mã BN, ngày, tên bệnh viện hay khuôn mặt?','Ảnh đã sạch'))return;
+ const idHit=scan(marks.join('\n'),ID);if(idHit.length&&!await ask('Nhãn chữ trên ảnh có thể lộ danh tính: '+esc(idHit.map(h=>h.txt).join(', '))+'. Vẫn lưu?','Vẫn lưu','warn'))return;
+ const fc=finalCanvas(),data=fc.toDataURL('image/jpeg',.92),n=ed.prevRects+boxes,extra=[notes?notes+' chú thích':'',ed.crop?'đã cắt':''].filter(Boolean).join(', ');
+ if(ed.imgId){const i=cur.images.find(v=>v.id===ed.imgId);i.data=data;i.rects=n;i.label=lab;i.ok=true;i.w=fc.width;i.h=fc.height;i.marks=(i.marks||[]).concat(marks);log(cur,'Chỉnh thêm trên một ảnh'+(extra?' ('+extra+')':''),cur.cloud);if(cur.cloud&&i.fileId){i.replace=i.fileId;i.fileId=''}}
+ else{cur.images.push({id:uid(),type:ed.type,label:lab,data,rects:n,marks,ok:true,at:Date.now(),w:fc.width,h:fc.height});log(cur,`Thêm ảnh ${ed.type==='imaging'?'chẩn đoán hình ảnh':'lâm sàng'}${cur.scope.ba?' ('+lab+')':''}: ẩn danh trên máy, ${n} ô che${extra?', '+extra:''}`,cur.cloud)}
  save();pushImages(cur);closeEd();r3();renderRail();toast('Đã lưu ảnh đã ẩn danh')};
 
 /* ---------- step 4: summary ---------- */
@@ -640,14 +763,15 @@ $('#aiOut').addEventListener('click',e=>{const b=e.target.closest('[data-pi]');i
 function normThe(t){t=t&&typeof t==='object'?t:{};const v=x=>String(x||'').trim();return{tieu_de:v(t.tieu_de),noi_bat:v(t.noi_bat),dong_phu:v(t.dong_phu),tom_tat:[].concat(t.tom_tat||t.dong||[]).map(v).filter(Boolean).slice(0,7),trich_dan:v(t.trich_dan),chu_anh:[].concat(t.chu_anh||[]).map(v).slice(0,2)}}
 function cardPair(c){const im=c.images||[];const A=im.find(i=>i.label==='Trước'),B=im.find(i=>i.label==='Sau');return A&&B?[A,B]:im.slice(0,2)}
 function cardData(c){const k=c.card||{};return{t:k.t||'',h:k.h||'',s:k.s||'',items:[].concat(k.items||k.l||[]).map(v=>String(v).trim()).filter(Boolean),q:k.q||'',c1:k.c1||'',c2:k.c2||'',r:k.r||''}}
-function cardText(c){const k=cardData(c);return[k.t,k.h,k.s,...k.items,k.q,k.c1,k.c2].filter(Boolean).join('\n')}
+function cardText(c){const k=cardData(c);return[k.t,k.h,k.s,...k.items,k.q,k.c1,k.c2,...(c.images||[]).flatMap(i=>i.marks||[])].filter(Boolean).join('\n')}
 function fillCard(){const k=cardData(cur);$('#cdT').value=k.t;$('#cdH').value=k.h;$('#cdS').value=k.s;$('#cdL').value=k.items.join('\n');$('#cdQ').value=k.q;$('#cdC1').value=k.c1;$('#cdC2').value=k.c2;$('#cdR').value=k.r;const n=cardPair(cur).length;$('#cdC1w').hidden=n<1;$('#cdC2w').hidden=n<2}
 let tc;['cdT','cdH','cdS','cdL','cdQ','cdC1','cdC2','cdR'].forEach(id=>$('#'+id).addEventListener('input',()=>{const g=i=>$('#'+i).value;cur.card={t:g('cdT'),h:g('cdH'),s:g('cdS'),items:g('cdL').split('\n'),q:g('cdQ'),c1:g('cdC1'),c2:g('cdC2'),r:g('cdR')};LS.set('cb-chucdanh',g('cdR'));if(cur.review){cur.review=null;log(cur,'Sửa thẻ sau khi duyệt → cần duyệt lại');renderRail()}clearTimeout(tc);tc=setTimeout(()=>{save();drawCard()},250)}));
 $('#s5Go').onclick=()=>go(6);
 
 function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
-async function cardCanvas(c){await fontsReady();const W=1080,H=1350,M=48,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');x.textBaseline='top';
- const k=cardData(c),DEEP='#0B4F53',TEAL='#0E6E73',TEAL2='#169CA1',AQUA='#85CED1',INK='#0B2E30',MUTE='#4A6466';
+let cardFmt='45';const FMTS={'45':['4:5 Facebook/Instagram',1350],'11':['1:1 vuông',1080],'916':['9:16 Story/Reels/TikTok',1920]};
+async function cardCanvas(c,fmt=cardFmt){await fontsReady();const W=1080,H=(FMTS[fmt]||FMTS['45'])[1],T0=fmt==='916'?150:0,B0=fmt==='916'?190:0,HB=H-B0,SQ=fmt==='11',M=48,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');x.textBaseline='top';
+ const k=cardData(c),CORAL='#E8604C',CORAL2='#F08A6E',DEEP='#0B4F53',TEAL='#0E6E73',TEAL2='#169CA1',AQUA='#85CED1',INK='#0B2E30',MUTE='#4A6466';
  const F=(f,wt=400,it='')=>{x.font=`${it}${wt} ${f}px ${FF}`};
  const L=(t,mw)=>{const out=[];for(const p of String(t||'').split('\n')){let line='';for(const w of p.split(/\s+/).filter(Boolean)){const tt=line?line+' '+w:w;if(x.measureText(tt).width>mw&&line){out.push(line);line=w}else line=tt}if(line)out.push(line)}return out};
  const clamp=(a,n,mw)=>{if(a.length<=n)return a;a=a.slice(0,n);let l=a[n-1];while(l.includes(' ')&&x.measureText(l+'…').width>mw)l=l.replace(/\s*\S+$/,'');a[n-1]=l+'…';return a};
@@ -660,27 +784,27 @@ async function cardCanvas(c){await fontsReady();const W=1080,H=1350,M=48,cv=docu
  x.beginPath();x.arc(-40,H*.52,250,0,7);x.fill();x.beginPath();x.arc(W+30,H*.74,170,0,7);x.fill();
  /* nhãn */
  F(24,700);const chips=[c.specialty,'Giáo dục sức khỏe'],cw=chips.map(t=>x.measureText(t).width+44);let cx=(W-cw[0]-cw[1]-12)/2;
- chips.forEach((t,i)=>{rr(x,cx,46,cw[i],46,23);if(!i){x.fillStyle=AQUA;x.fill();x.fillStyle=INK}else{x.fillStyle='rgba(255,255,255,.85)';x.fill();x.strokeStyle=AQUA;x.lineWidth=2;x.stroke();x.fillStyle=TEAL}x.fillText(t,cx+22,57);cx+=cw[i]+12});
+ chips.forEach((t,i)=>{rr(x,cx,46+T0,cw[i],46,23);if(!i){x.fillStyle=AQUA;x.fill();x.fillStyle=INK}else{x.fillStyle='rgba(255,255,255,.85)';x.fill();x.strokeStyle=AQUA;x.lineWidth=2;x.stroke();x.fillStyle=TEAL}x.fillText(t,cx+22,57+T0);cx+=cw[i]+12});
  /* tiêu đề */
- x.textAlign='center';let y=126;
- const tt=(k.t||c.summary.msg||'').toLocaleUpperCase('vi');let T=fit(tt,800,64,46,W-2*M-20,2);if(L(tt,W-2*M-20).length>2)T=fit(tt,800,50,38,W-2*M-20,3);const tl=T.f*1.18;x.fillStyle=DEEP;T.ls.forEach((l,i)=>x.fillText(l,W/2,y+i*tl));y+=T.ls.length*tl+12;
- if(k.h){const P=fit(k.h.toLocaleUpperCase('vi'),800,36,26,W-2*M-90,1),pw=x.measureText(P.ls[0]).width+64,ph=P.f+26;shadow(()=>{rr(x,(W-pw)/2,y,pw,ph,ph/2);x.fillStyle=grad((W-pw)/2,0,(W+pw)/2,0,TEAL,TEAL2);x.fill()},.25);x.fillStyle='#fff';x.fillText(P.ls[0],W/2,y+13);y+=ph+16}
- if(k.s){const S=fit(k.s,500,27,22,W-2*M-90,2,'italic '),lh=S.f*1.36,bh=S.ls.length*lh+22;rr(x,M+12,y,W-2*M-24,bh,20);x.fillStyle='rgba(255,255,255,.8)';x.fill();x.strokeStyle='#C7E6E7';x.lineWidth=2;x.stroke();x.fillStyle='#2E5557';S.ls.forEach((l,i)=>x.fillText(l,W/2,y+11+i*lh));y+=bh+22}else y+=10;
+ x.textAlign='center';let y=126+T0;
+ const tt=(k.t||c.summary.msg||'').toLocaleUpperCase('vi');let T=fit(tt,800,SQ?56:64,46,W-2*M-20,2);if(L(tt,W-2*M-20).length>2)T=fit(tt,800,50,38,W-2*M-20,3);const tl=T.f*1.18;x.fillStyle=DEEP;T.ls.forEach((l,i)=>x.fillText(l,W/2,y+i*tl));y+=T.ls.length*tl+12;
+ if(k.h){const P=fit(k.h.toLocaleUpperCase('vi'),800,36,26,W-2*M-90,1),pw=x.measureText(P.ls[0]).width+64,ph=P.f+26;shadow(()=>{rr(x,(W-pw)/2,y,pw,ph,ph/2);x.fillStyle=grad((W-pw)/2,0,(W+pw)/2,0,CORAL,CORAL2);x.fill()},.25);x.fillStyle='#fff';x.fillText(P.ls[0],W/2,y+13);y+=ph+16}
+ if(k.s&&!SQ){const S=fit(k.s,500,27,22,W-2*M-90,2,'italic '),lh=S.f*1.36,bh=S.ls.length*lh+22;rr(x,M+12,y,W-2*M-24,bh,20);x.fillStyle='rgba(255,255,255,.8)';x.fill();x.strokeStyle='#C7E6E7';x.lineWidth=2;x.stroke();x.fillStyle='#2E5557';S.ls.forEach((l,i)=>x.fillText(l,W/2,y+11+i*lh));y+=bh+22}else y+=10;
  /* chân thẻ */
- F(22,700);x.fillStyle=TEAL;const vt='Nội dung được xác nhận bởi bác sĩ chuyên khoa có chuyên môn',vw=x.measureText(vt).width,vx=W/2-vw/2+18;x.fillText(vt,W/2+18,H-80);
- {const sx=vx-40,sy=H-82;x.beginPath();x.moveTo(sx+13,sy);x.lineTo(sx+26,sy+5);x.lineTo(sx+26,sy+13);x.quadraticCurveTo(sx+26,sy+23,sx+13,sy+28);x.quadraticCurveTo(sx,sy+23,sx,sy+13);x.lineTo(sx,sy+5);x.closePath();x.fillStyle=TEAL;x.fill();x.beginPath();x.moveTo(sx+7,sy+14);x.lineTo(sx+11.5,sy+18.5);x.lineTo(sx+19,sy+10);x.strokeStyle='#fff';x.lineWidth=2.6;x.lineCap='round';x.lineJoin='round';x.stroke()}
- F(19);x.fillStyle=MUTE;x.fillText('Nội dung giáo dục sức khỏe, không thay thế việc khám và tư vấn trực tiếp.',W/2,H-46);x.textAlign='left';
- const fy=H-104-108;shadow(()=>{rr(x,M,fy,W-2*M,112,24);x.fillStyle='#fff';x.fill()});
+ const vt=c.review?'Nội dung được xác nhận bởi bác sĩ chuyên khoa có chuyên môn · '+fmtD(c.review.at):'Bản xem trước · chờ bác sĩ chuyên khoa duyệt';let vf=22;for(;vf>17;vf--){F(vf,700);if(x.measureText(vt).width<=W-2*M-50)break}x.fillStyle=c.review?TEAL:MUTE;const vw=x.measureText(vt).width,vx=W/2-vw/2+18;x.fillText(vt,W/2+18,HB-80);
+ if(c.review){const sx=vx-40,sy=HB-82;x.beginPath();x.moveTo(sx+13,sy);x.lineTo(sx+26,sy+5);x.lineTo(sx+26,sy+13);x.quadraticCurveTo(sx+26,sy+23,sx+13,sy+28);x.quadraticCurveTo(sx,sy+23,sx,sy+13);x.lineTo(sx,sy+5);x.closePath();x.fillStyle=TEAL;x.fill();x.beginPath();x.moveTo(sx+7,sy+14);x.lineTo(sx+11.5,sy+18.5);x.lineTo(sx+19,sy+10);x.strokeStyle='#fff';x.lineWidth=2.6;x.lineCap='round';x.lineJoin='round';x.stroke()}
+ F(19);x.fillStyle=MUTE;x.fillText('Nội dung giáo dục sức khỏe, không thay thế việc khám và tư vấn trực tiếp.',W/2,HB-46);x.textAlign='left';
+ const fy=HB-104-108;shadow(()=>{rr(x,M,fy,W-2*M,112,24);x.fillStyle='#fff';x.fill()});
  x.beginPath();x.arc(M+62,fy+56,36,0,7);x.fillStyle=grad(0,fy+20,0,fy+92,TEAL,TEAL2);x.fill();x.fillStyle='#fff';rr(x,M+56,fy+38,12,36,3);x.fill();rr(x,M+44,fy+50,36,12,3);x.fill();
  const one=(t,mw)=>clamp(L(t,mw),1,mw)[0]||'';F(24,700);let rw=x.measureText('✓ Đã được người bệnh đồng ý').width;F(22);rw=Math.max(rw,x.measureText('Ảnh đã ẩn danh · '+c.code).width);const nw=W-2*M-118-28-rw-24;
  F(30,800);x.fillStyle=INK;x.fillText(one(c.doctor,nw),M+118,fy+(k.r?20:38));if(k.r){let rf=23;for(;rf>18;rf--){F(rf);if(x.measureText(k.r).width<=nw)break}x.fillStyle=MUTE;x.fillText(one(k.r,nw),M+118,fy+64)}
  x.textAlign='right';F(24,700);x.fillStyle=TEAL;x.fillText('✓ Đã được người bệnh đồng ý',W-M-28,fy+24);F(22);x.fillStyle=MUTE;x.fillText('Ảnh đã ẩn danh · '+c.code,W-M-28,fy+64);x.textAlign='left';
  /* trích dẫn */
  let bot=fy-24;
- if(k.q){const Q=fit(k.q,500,28,22,W-2*M-150,3,'italic '),lh=Q.f*1.42,qh=Q.ls.length*lh+44,qy=bot-qh;shadow(()=>{rr(x,M,qy,W-2*M,qh,24);x.fillStyle=grad(M,0,W-M,0,DEEP,TEAL);x.fill()},.2);
-  F(130,800);x.fillStyle=AQUA;x.fillText('“',M+24,qy-8);F(Q.f,500,'italic ');x.fillStyle='#fff';Q.ls.forEach((l,i)=>x.fillText(l,M+108,qy+22+i*lh));bot=qy-24}
+ if(k.q){const Q=fit(k.q,500,28,22,W-2*M-200,SQ?2:3,'italic '),lh=Q.f*1.42,qh=Q.ls.length*lh+44,qy=bot-qh;shadow(()=>{rr(x,M,qy,W-2*M,qh,24);x.fillStyle=grad(M,0,W-M,0,DEEP,TEAL);x.fill()},.2);
+  F(130,800);x.fillStyle=AQUA;x.fillText('“',M+24,qy-8);F(Q.f,500,'italic ');x.fillStyle='#fff';Q.ls.forEach((l,i)=>x.fillText(l,M+108,qy+22+i*lh));F(130,800);x.fillStyle=AQUA;x.textAlign='right';x.fillText('”',W-M-20,qy+qh-104);x.textAlign='left';bot=qy-24}
  /* thân: ảnh + tóm tắt */
- const top=y,bh=Math.max(bot-top,160),pair=cardPair(c),hasSum=k.items.length>0,imgW=pair.length?(hasSum?500:W-2*M):0,sumX=pair.length?M+imgW+24:M,sumW=W-M-sumX;
+ const top=y,bh=Math.max(bot-top,160),pair=cardPair(c),hasSum=k.items.length>0,imgW=pair.length?(hasSum?(SQ?400:450):W-2*M):0,sumX=pair.length?M+imgW+24:M,sumW=W-M-sumX;
  const anyCap=!!(k.c1||k.c2),capR=anyCap?24:0;
  for(let i=0;i<pair.length;i++){const n=pair.length,gap=anyCap?40:20,side=!hasSum&&n===2;let X,Y,w,h;
   if(side){w=(imgW-gap)/2;h=bh-capR;X=M+i*(w+gap);Y=top}else{w=imgW;h=(bh-capR-gap*(n-1))/n;X=M;Y=top+i*(h+gap)}
@@ -688,18 +812,19 @@ async function cardCanvas(c){await fontsReady();const W=1080,H=1350,M=48,cv=docu
   x.save();rr(x,X,Y,w,h,22);x.clip();const sc=Math.min(w/im.width,h/im.height),dw=im.width*sc,dh=im.height*sc;x.drawImage(im,X+(w-dw)/2,Y+(h-dh)/2,dw,dh);x.restore();
   rr(x,X+1.5,Y+1.5,w-3,h-3,21);x.strokeStyle='rgba(133,206,209,.85)';x.lineWidth=3;x.stroke();
   if(c.scope.ba&&pair[i].label&&pair[i].label!=='Ca'){F(22,800);const t=pair[i].label.toLocaleUpperCase('vi'),tw=x.measureText(t).width+32;rr(x,X+16,Y+16,tw,40,20);x.fillStyle='#fff';x.fill();x.fillStyle=TEAL;x.fillText(t,X+32,Y+26)}
-  const cap=i?k.c2:k.c1;if(cap){F(24,700);const t=one(cap,w-72),tw=x.measureText(t).width+44;shadow(()=>{rr(x,X+(w-tw)/2,Y+h-24,tw,46,23);x.fillStyle=grad(0,Y+h-24,0,Y+h+22,TEAL2,TEAL);x.fill()},.25);rr(x,X+(w-tw)/2,Y+h-24,tw,46,23);x.strokeStyle='#fff';x.lineWidth=2.5;x.stroke();x.fillStyle='#fff';x.textAlign='center';x.fillText(t,X+w/2,Y+h-13);x.textAlign='left'}}
+  const cap=i?k.c2:k.c1;if(cap){let cf=24;for(;cf>19;cf--){F(cf,700);if(x.measureText(cap).width<=w-72)break}const t=one(cap,w-72),tw=x.measureText(t).width+44;shadow(()=>{rr(x,X+(w-tw)/2,Y+h-24,tw,46,23);x.fillStyle=grad(0,Y+h-24,0,Y+h+22,TEAL2,TEAL);x.fill()},.25);rr(x,X+(w-tw)/2,Y+h-24,tw,46,23);x.strokeStyle='#fff';x.lineWidth=2.5;x.stroke();x.fillStyle='#fff';x.textAlign='center';x.fillText(t,X+w/2,Y+h-13);x.textAlign='left'}}
  if(hasSum){shadow(()=>{rr(x,sumX,top,sumW,bh,24);x.fillStyle='#fff';x.fill()});x.save();rr(x,sumX,top,sumW,bh,24);x.clip();x.fillStyle=grad(sumX,0,sumX+sumW,0,DEEP,TEAL);x.fillRect(sumX,top,sumW,76);x.restore();
   const ix=sumX+28,iy=top+18;x.strokeStyle='#fff';x.lineWidth=3;rr(x,ix,iy+5,30,36,5);x.stroke();rr(x,ix+8,iy,14,10,3);x.fillStyle='#fff';x.fill();x.fillRect(ix+13,iy+15,4,18);x.fillRect(ix+6,iy+22,18,4);
   F(28,800);x.fillText('TÓM TẮT CA BỆNH',ix+50,top+23);
-  const iTop=top+76+24,iH=bh-76-48,tx=sumX+80,tw=sumW-80-28;let f=30,rows,tot;
-  for(;;f--){F(f,500);rows=null;rows=k.items.map(t=>L(t,tw));tot=rows.reduce((a,r)=>a+r.length*f*1.32,0)+(rows.length-1)*f;if(tot<=iH||f<=18)break}
+  const iTop=top+76+24,iH=bh-76-48,tx=sumX+80,tw=sumW-80-28;let f=32,rows,tot;
+  for(;;f--){F(f,500);rows=k.items.map(t=>L(t,tw));tot=rows.reduce((a,r)=>a+r.length*f*1.32,0)+(rows.length-1)*f;if(tot<=iH||f<=(SQ?22:24))break}
   const lh=f*1.32,gp=f+(tot<iH&&rows.length>1?Math.min((iH-tot)/(rows.length-1),36):0);let yy=iTop;
-  for(const [i,r] of rows.entries()){if(yy+lh>iTop+iH+4)break;const cy=yy+lh/2;x.beginPath();x.arc(sumX+46,cy,16,0,7);x.fillStyle=AQUA;x.fill();x.beginPath();x.moveTo(sumX+38,cy);x.lineTo(sumX+44,cy+6);x.lineTo(sumX+55,cy-6);x.strokeStyle=DEEP;x.lineWidth=3.5;x.lineCap='round';x.lineJoin='round';x.stroke();
+  let shown=0;for(const [i,r] of rows.entries()){if(yy+r.length*lh>iTop+iH+4)break;shown++;const cy=yy+lh/2;x.beginPath();x.arc(sumX+46,cy,16,0,7);x.fillStyle=AQUA;x.fill();x.beginPath();x.moveTo(sumX+38,cy);x.lineTo(sumX+44,cy+6);x.lineTo(sumX+55,cy-6);x.strokeStyle=DEEP;x.lineWidth=3.5;x.lineCap='round';x.lineJoin='round';x.stroke();
    F(f,500);x.fillStyle=INK;for(const l of r){if(yy+lh>iTop+iH+4)break;x.fillText(l,tx,yy+f*.14);yy+=lh}
-   if(i<rows.length-1){x.save();x.setLineDash([6,6]);x.strokeStyle='#CDE6E7';x.lineWidth=2;x.beginPath();x.moveTo(tx,yy+gp/2);x.lineTo(sumX+sumW-28,yy+gp/2);x.stroke();x.restore();yy+=gp}}}
+   if(i<rows.length-1){x.save();x.setLineDash([6,6]);x.strokeStyle='#CDE6E7';x.lineWidth=2;x.beginPath();x.moveTo(tx,yy+gp/2);x.lineTo(sumX+sumW-28,yy+gp/2);x.stroke();x.restore();yy+=gp}}cv.dropped=rows.length-shown}
  return cv}
-async function drawCard(){try{const cv=await cardCanvas(cur);$('#cardImg').src=cv.toDataURL('image/jpeg',.9)}catch(e){}}
+async function drawCard(){try{const cv=await cardCanvas(cur);$('#cardImg').src=cv.toDataURL('image/jpeg',.9);const d=cv.dropped||0;$('#cdWarn').hidden=!d;$('#cdWarn').textContent=d?`Khung tóm tắt không đủ chỗ: ${d} ý cuối bị ẩn ở khổ ${FMTS[cardFmt][0]}. Hãy rút gọn còn tối đa 5 ý, mỗi ý khoảng 10 từ.`:''}catch(e){}}
+$('#cdFmt').addEventListener('click',e=>{const b=e.target.closest('[data-fmt]');if(!b)return;cardFmt=b.dataset.fmt;$$('#cdFmt [data-fmt]').forEach(v=>v.setAttribute('aria-pressed',v===b));drawCard()});
 
 /* ---------- step 6: review ---------- */
 function r6(){const sc=cur.scope;$('#rvText').value=cur.review?cur.review.text:cur.post;$('#rvCh').innerHTML=sc.channels.map(c=>`<option${cur.review&&cur.review.channel===c?' selected':''}>${esc(c)}</option>`).join('');
@@ -713,11 +838,12 @@ $('#rvText').addEventListener('input',()=>{if(cur.review){cur.review=null;log(cu
 $('#rvOk').onclick=()=>{const t=$('#rvText').value.trim();cur.review={at:Date.now(),channel:$('#rvCh').value,text:t};cur.post=t;log(cur,`Bác sĩ duyệt bài cho kênh ${cur.review.channel}`);save();renderRail();scan6();showDone();toast('Đã duyệt. Có thể xuất bài và thẻ.')};
 function showDone(){const b=$('#rvDone');if(!cur.review){b.hidden=true;return}b.hidden=false;
  b.innerHTML=`<div class="seal"><svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M13 22.5l6 6 12-13" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>Đã duyệt lúc ${fmt(cur.review.at)}</b>Kênh: ${esc(cur.review.channel)}. Ứng dụng không tự đăng; bạn đăng thủ công rồi ghi nhận.</div></div>
- <div class="acts"><button class="btn grow" id="exCopy" type="button">Chép bài viết</button><button class="btn grow" id="exCard" type="button">Tải thẻ tóm tắt (JPG)</button><button class="btn grow" id="exImgs" type="button">Tải ảnh đã ẩn danh</button></div>
+ <div class="acts"><button class="btn grow" id="exCopy" type="button">Chép bài viết</button><select id="exFmt" aria-label="Khổ thẻ">${Object.entries(FMTS).map(([k,v])=>`<option value="${k}"${k===cardFmt?' selected':''}>${v[0]}</option>`).join('')}</select><button class="btn grow" id="exCard" type="button">Tải thẻ (JPG)</button><button class="btn grow" id="exCardP" type="button">Tải thẻ (PNG, nét hơn)</button><button class="btn grow" id="exImgs" type="button">Tải ảnh đã ẩn danh</button></div>
  <div class="acts"><button class="btn pri grow" id="exPosted" type="button">Ghi nhận đã đăng lên ${esc(cur.review.channel)}</button></div>
  ${(cur.posted||[]).length?`<p class="note">Đã đăng: ${cur.posted.map(p=>esc(p.ch)+' lúc '+fmt(p.at)).join('; ')}</p>`:''}`;
  $('#exCopy').onclick=()=>copyText(cur.review.text,$('#rvText'));
- $('#exCard').onclick=async()=>{const cv=await cardCanvas(cur);log(cur,'Xuất thẻ tóm tắt');save();saveFile(`the-${cur.code}.jpg`,cv.toDataURL('image/jpeg',.92))};
+ const exC=async png=>{const f=$('#exFmt').value,cv=await cardCanvas(cur,f);log(cur,`Xuất thẻ tóm tắt (${FMTS[f][0]}, ${png?'PNG':'JPG'})`);save();saveFile(`the-${cur.code}-${f}.${png?'png':'jpg'}`,png?cv.toDataURL('image/png'):cv.toDataURL('image/jpeg',.93))};
+ $('#exCard').onclick=()=>exC(false);$('#exCardP').onclick=()=>exC(true);
  $('#exImgs').onclick=async()=>{for(const [i,im] of cur.images.entries()){await saveFile(`${cur.code}-${i+1}${im.label&&im.label!=='Ca'?'-'+(im.label==='Trước'?'truoc':'sau'):''}.jpg`,im.data)}log(cur,'Xuất ảnh đã ẩn danh');save()};
  $('#exPosted').onclick=()=>{cur.posted=cur.posted||[];cur.posted.push({ch:cur.review.channel,at:Date.now()});log(cur,'Đã đăng lên '+cur.review.channel);save();showDone();toast('Đã ghi vào nhật ký')}}
 
@@ -727,12 +853,22 @@ $('#remoteList').addEventListener('click',async e=>{const b=e.target.closest('[d
  catch(err){toast('Không tải được: '+(err.message||err));b.disabled=false;b.textContent='Tải về máy này'}});
 $('#sync').onclick=()=>{if(!cloud.ok)connect(true);else if(cur&&cur.cloud){qFail=false;resync(cur);toast('Đang đồng bộ ca '+cur.code)}else toast(cur?'Ca này tạo khi chưa nối Sheet nên chỉ lưu trên máy':'Đã kết nối Google Sheet')};
 
+/* ---------- điều khoản ---------- */
+const TERMS_V=1;const termsOk=()=>{const t=LS.get('cb-dieukhoan',null);return !!(t&&t.v===TERMS_V)};
+function rLegal(){const t=LS.get('cb-dieukhoan',null);$('#lgAccept').hidden=termsOk();$('#lgOk').checked=false;$('#lgWhen').textContent=termsOk()?fmt(t.at):'chưa';
+ const gas=!!(window.google&&google.script&&google.script.run);if(gas)$$('#v-legal a.lf').forEach(a=>{a.href=a.href.includes('core')?'https://github.com/naptha/tesseract.js-core/blob/master/LICENSE':a.href.includes('worker')?'https://github.com/naptha/tesseract.js':'https://github.com/naptha/tesseract.js/blob/master/LICENSE.md'})}
+function acceptTerms(){LS.set('cb-dieukhoan',{v:TERMS_V,at:Date.now()})}
+$('#lgGo').onclick=()=>{if(!$('#lgOk').checked){toast('Hãy tích ô đồng ý điều khoản');return}acceptTerms();toast('Đã ghi nhận. Bạn có thể bắt đầu.');go('home')};
+$('#toLegal').onclick=()=>go('legal');
+async function termsGate(){while(!termsOk()){const r=await dialog(`<h2 style="margin-top:0">Trước khi dùng</h2><ul class="notes" style="margin:0 0 10px"><li>Đây là công cụ hỗ trợ truyền thông giáo dục sức khỏe, không phải thiết bị y tế, không chẩn đoán.</li><li>Gợi ý của AI và công cụ tự dò chữ có thể sai hoặc sót: bác sĩ phải tự kiểm tra và chịu trách nhiệm khi duyệt.</li><li>Mẫu đồng ý dựng theo Luật BVDLCN 91/2025 và các luật liên quan, cần pháp chế đơn vị rà soát.</li><li>Ứng dụng dùng thư viện mã nguồn mở theo giấy phép Apache-2.0, MIT, OFL.</li></ul><label class="ck"><input type="checkbox" id="dkOk"><span>Tôi đã đọc và đồng ý với điều khoản sử dụng và miễn trừ trách nhiệm.</span></label>`,[['Đọc đầy đủ','full'],['Đồng ý',true,'pri']]);
+ if(r==='full'){go('legal');return false}if($('#dkOk').checked){acceptTerms();return true}toast('Hãy tích ô đồng ý trước')}return true}
+
 /* ---------- boot ---------- */
 window.addEventListener('resize',()=>{if(ed){fitEd()}});
 async function init(d){idb=await openDB();if(!idb)$('#storeWarn').hidden=false;
  for(const c of await all('cases')){for(const i of c.images||[])delete i.pushing;mem.cases.set(c.id,c)}for(const k of await all('consents'))mem.consents.set(k.id,k);
- if(d&&d.curId&&mem.cases.has(d.curId)){cur=mem.cases.get(d.curId);view=d.view||'home';if(view!=='home'&&!canGo(view))view='home'}
- render();if(cloud.on){setSync();connect()}}
+ if(d&&d.curId&&mem.cases.has(d.curId)){cur=mem.cases.get(d.curId);view=d.view||'home';if(typeof view==='number'&&!canGo(view))view='home'}
+ render();if(cloud.on){setSync();connect()}if(!termsOk())termsGate()}
 try{window.claude?.hot?.snapshot?.(()=>({curId:cur?cur.id:null,view}))}catch(e){}
 const boot=d=>init(d||{});
 if(window.claude?.hot?.ready)window.claude.hot.ready(boot);else boot(window.claude?.hot?.data??{});

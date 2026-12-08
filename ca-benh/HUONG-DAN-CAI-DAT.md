@@ -50,9 +50,16 @@ Mỗi lần sửa code: **Deploy > Manage deployments > ✏️ > Version: New ve
 
 **Xoá ca** trong app sẽ xoá dòng ở cả ba tab dữ liệu, đưa ảnh và chữ ký vào thùng rác Drive (Drive tự xoá hẳn sau 30 ngày; muốn xoá ngay thì dọn thùng rác). Nhật ký chỉ giữ mã ca và dòng "Xóa toàn bộ dữ liệu ca".
 
+## Tự dò chữ trên ảnh (bước 3)
+
+- Bản Apps Script tải tesseract.js 7.0.0 và dữ liệu ngôn ngữ từ cdn.jsdelivr.net ở lần bấm đầu tiên (khoảng vài MB), sau đó trình duyệt lưu lại. Ảnh không rời điện thoại.
+- Bản artifact phát kèm các file này. Chạy `tess/lay-thu-vien.sh` trước khi publish.
+- Giấy phép các thư viện: xem [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) và trang **Pháp lý** trong app.
+
 ## Lưu ý trước khi dùng thật
 
 - Tab HoSoDongY là dữ liệu sức khỏe kèm danh tính (dữ liệu nhạy cảm theo NĐ 356/2025). Dùng tài khoản Google Workspace của bệnh viện thay Gmail cá nhân, và **không chia sẻ Sheet** cho người không phụ trách.
 - Checklist đồng ý là bản dựng theo luật; cần pháp chế bệnh viện rà lại, hoặc thay bằng mẫu riêng của bệnh viện.
+- Lần đầu mở app, mỗi máy phải đồng ý điều khoản sử dụng và miễn trừ trách nhiệm (trang **Pháp lý** ở chân trang). Nếu sửa điều khoản, tăng `TERMS_V` trong `index.html` để mọi máy đồng ý lại.
 - Apps Script giới hạn thời gian mỗi lần gọi ngoài. Nếu bước 5 báo hết giờ, giữ `MUC_SUY_NGHI` ở `low` trong tab CaiDat.
 - Ca tạo khi chưa kết nối Sheet chỉ nằm trên máy đó.
