@@ -280,12 +280,16 @@ summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--mute);min-heig
   <div id="aiOut"></div>
   <div id="cardBox" hidden>
     <h2>Thẻ tóm tắt ca bệnh</h2>
-    <p class="note">Khổ 4:5 cho Facebook/Instagram, có dấu “Đã được người bệnh đồng ý”. Sửa chữ bên dưới, thẻ cập nhật ngay.</p>
+    <p class="note">Khổ 4:5 (1080×1350) cho Facebook/Instagram, có dấu “Đã được người bệnh đồng ý”. Sửa chữ bên dưới, thẻ cập nhật ngay. Không ghi tên hay chữ viết tắt tên người bệnh.</p>
     <img id="cardImg" class="cardprev" alt="Xem trước thẻ tóm tắt ca bệnh">
-    <label class="f" for="cdT">Tiêu đề thẻ</label><input type="text" id="cdT" maxlength="70">
-    <label class="f" for="cd1">Dòng 1</label><input type="text" id="cd1" maxlength="90">
-    <label class="f" for="cd2">Dòng 2</label><input type="text" id="cd2" maxlength="90">
-    <label class="f" for="cd3">Dòng 3</label><input type="text" id="cd3" maxlength="90">
+    <label class="f" for="cdT">Tiêu đề lớn</label><input type="text" id="cdT" maxlength="80" placeholder="VD: Bơm cement đốt sống ngực">
+    <label class="f" for="cdH">Dòng nổi bật (nền xanh)</label><input type="text" id="cdH" maxlength="40" placeholder="VD: Người bệnh 101 tuổi">
+    <label class="f" for="cdS">Câu phụ</label><input type="text" id="cdS" maxlength="140">
+    <label class="f" for="cdL">Tóm tắt ca bệnh (mỗi dòng một ý)</label><textarea id="cdL" rows="6"></textarea>
+    <div id="cdC1w"><label class="f" for="cdC1">Chú thích ảnh 1</label><input type="text" id="cdC1" maxlength="40"></div>
+    <div id="cdC2w"><label class="f" for="cdC2">Chú thích ảnh 2</label><input type="text" id="cdC2" maxlength="40"></div>
+    <label class="f" for="cdQ">Lời nhắn của bác sĩ (khung trích dẫn)</label><textarea id="cdQ" rows="3"></textarea>
+    <label class="f" for="cdR">Chức danh bác sĩ (ghi nhớ cho lần sau)</label><input type="text" id="cdR" maxlength="80" placeholder="VD: Bác sĩ CKII · Khoa Ngoại cột sống">
   </div>
   <div class="acts"><button class="btn pri grow" id="s5Go" type="button" disabled>Sang bước duyệt</button></div>
 </section>
@@ -608,20 +612,21 @@ Quy tắc bắt buộc:
 - Y văn: chỉ nêu hướng dẫn, tổng quan hoặc chủ đề nổi tiếng mà bạn chắc chắn tồn tại (tổ chức, năm nếu chắc). Không bịa DOI, PMID hay tên bài báo.
 - Văn phong tiếng Việt chuẩn, dễ hiểu với người dân. Mỗi bài có lời khuyên thực tế và dấu hiệu cần đi khám.
 Trả về DUY NHẤT một JSON hợp lệ, không markdown:
-{"quan_sat":["..."],"canh_bao":["..."],"y_van":[{"chu_de":"...","nguon":"...","vi_sao":"..."}],"tu_khoa_pubmed":"truy vấn tiếng Anh","bai_viet":[{"giong":"Chuyên môn","tieu_de":"...","noi_dung":"..."},{"giong":"Gần gũi","tieu_de":"...","noi_dung":"..."},{"giong":"Ngắn cho video","tieu_de":"...","noi_dung":"..."}],"the":{"tieu_de":"tối đa 8 từ","dong":["tối đa 14 từ","...","..."]}}
+{"quan_sat":["..."],"canh_bao":["..."],"y_van":[{"chu_de":"...","nguon":"...","vi_sao":"..."}],"tu_khoa_pubmed":"truy vấn tiếng Anh","bai_viet":[{"giong":"Chuyên môn","tieu_de":"...","noi_dung":"..."},{"giong":"Gần gũi","tieu_de":"...","noi_dung":"..."},{"giong":"Ngắn cho video","tieu_de":"...","noi_dung":"..."}],"the":{"tieu_de":"tiêu đề thẻ, tối đa 9 từ","noi_bat":"cụm ngắn tối đa 5 từ, VD nhóm tuổi hoặc điểm đáng chú ý; rỗng nếu không có","dong_phu":"một câu tối đa 18 từ nêu bối cảnh","tom_tat":["4–6 ý, mỗi ý tối đa 12 từ: tình trạng, chẩn đoán, điều trị, kết quả"],"trich_dan":"lời nhắn giáo dục của bác sĩ, tối đa 30 từ","chu_anh":["chú thích ảnh 1, tối đa 5 từ","chú thích ảnh 2"]}}
+Thẻ: không tên hay chữ viết tắt tên người bệnh, không khẩu hiệu quảng cáo kiểu "hiệu quả tối đa".
 Dữ kiện ca:
 ${facts(cur)}`;
   let text='';if(sm){const r=await sm(prompt,{images:blobs.length?blobs:undefined,modelTier:'default',onText:({text})=>{st.innerHTML=`<span class="spin"></span> Claude đang viết… ${text.length} ký tự`}});text=r.text}
   else{st.innerHTML='<span class="spin"></span> Claude đang viết qua Google Sheet… có thể mất khoảng một phút';const r=await gcall('claude',{code:cur.code,prompt,images:urls,who:cur.doctor});text=r.text}
   const m=String(text||'').match(/\{[\s\S]*\}/);if(!m)throw {message:'parse'};const j=JSON.parse(m[0]);
-  cur.ai={quan_sat:[].concat(j.quan_sat||[]).map(String),canh_bao:[].concat(j.canh_bao||[]).map(String),y_van:[].concat(j.y_van||[]).filter(v=>v&&typeof v==='object'),tu_khoa_pubmed:String(j.tu_khoa_pubmed||''),bai_viet:[].concat(j.bai_viet||[]).filter(v=>v&&v.noi_dung).map(v=>({giong:String(v.giong||'Bản nháp'),tieu_de:String(v.tieu_de||''),noi_dung:String(v.noi_dung)})),the:{tieu_de:String(j.the?.tieu_de||''),dong:[].concat(j.the?.dong||[]).map(String).slice(0,3)},by:'claude',sentImages:nImg};
+  cur.ai={quan_sat:[].concat(j.quan_sat||[]).map(String),canh_bao:[].concat(j.canh_bao||[]).map(String),y_van:[].concat(j.y_van||[]).filter(v=>v&&typeof v==='object'),tu_khoa_pubmed:String(j.tu_khoa_pubmed||''),bai_viet:[].concat(j.bai_viet||[]).filter(v=>v&&v.noi_dung).map(v=>({giong:String(v.giong||'Bản nháp'),tieu_de:String(v.tieu_de||''),noi_dung:String(v.noi_dung)})),the:normThe(j.the),by:'claude',sentImages:nImg};
   if(!cur.ai.bai_viet.length)throw {message:'empty'};
   cur.postIdx=0;cur.post=compose(cur.ai.bai_viet[0]);cur.card=null;log(cur,`Claude viết nháp (${nImg} ảnh ẩn danh gửi kèm)`,viaSheet);save();st.textContent='';showAI();renderRail();$('#s5Go').disabled=false}
  catch(e){st.textContent=e&&e.code==='not_granted'?'Chưa được cấp quyền dùng Claude. Bạn vẫn có thể tự soạn từ tóm tắt.':e&&e.code==='rate_limited'?'Claude đang quá tải. Thử lại sau ít phút.':viaSheet&&e&&e.message?e.message:'Claude chưa trả kết quả dùng được. Thử lại hoặc tự soạn từ tóm tắt.'}
  finally{aiBusy=false;b.disabled=false}};
 $('#aiLocal').onclick=()=>{const s=cur.summary,sc=cur.scope;const who=sc.info&&(s.sex||s.age)?`người bệnh ${[s.sex?s.sex.toLowerCase():'',s.age?s.age+' tuổi':''].filter(Boolean).join(', ')}`:'một người bệnh';
  const body=[`Ca bệnh ${cur.specialty.toLowerCase()}: ${who} được chẩn đoán ${s.dx.charAt(0).toLowerCase()+s.dx.slice(1)}.`,s.tx?`Điều trị: ${s.tx}.`:'',s.out?`Kết quả: ${s.out}.`:'',`Điều bác sĩ muốn nhắn gửi: ${s.msg}.`].filter(Boolean).join('\n\n').replace(/\.\./g,'.');
- cur.ai={quan_sat:[],canh_bao:[],y_van:[],tu_khoa_pubmed:'',bai_viet:[{giong:'Bản nháp từ tóm tắt',tieu_de:s.msg,noi_dung:body}],the:{tieu_de:s.msg.split(/\s+/).slice(0,8).join(' '),dong:[s.dx,s.tx,s.out].filter(Boolean).map(v=>v.split(/\s+/).slice(0,14).join(' '))},by:'local'};
+ cur.ai={quan_sat:[],canh_bao:[],y_van:[],tu_khoa_pubmed:'',bai_viet:[{giong:'Bản nháp từ tóm tắt',tieu_de:s.msg,noi_dung:body}],the:{tieu_de:(s.tx||s.dx).split(/\s+/).slice(0,10).join(' '),noi_bat:sc.info&&(s.sex||s.age)?[s.sex,s.age?s.age+' tuổi':''].filter(Boolean).join(' · '):'',dong_phu:s.tx?s.dx:'',tom_tat:[s.dx&&'Chẩn đoán: '+s.dx,s.tx&&'Điều trị: '+s.tx,s.out&&'Kết quả: '+s.out].filter(Boolean),trich_dan:s.msg,chu_anh:cardPair(cur).map(i=>i.label==='Trước'?'Trước điều trị':i.label==='Sau'?'Sau điều trị':'')},by:'local'};
  cur.postIdx=0;cur.post=compose(cur.ai.bai_viet[0]);cur.card=null;log(cur,'Soạn bản nháp từ tóm tắt (không dùng AI)');save();showAI();renderRail();$('#s5Go').disabled=false};
 function compose(p){let t=(p.tieu_de?p.tieu_de+'\n\n':'')+p.noi_dung.trim();if(!/đồng ý của người bệnh/i.test(t))t+='\n\n'+FOOT;return t}
 function showAI(){const a=cur.ai;const o=$('#aiOut');const li=arr=>arr.map(v=>`<li>${esc(v)}</li>`).join('');
@@ -630,22 +635,67 @@ function showAI(){const a=cur.ai;const o=$('#aiOut');const li=arr=>arr.map(v=>`<
  (a.y_van.length||a.tu_khoa_pubmed?`<h2>Y văn gợi ý</h2><p class="note">Cần bác sĩ kiểm chứng trước khi trích dẫn.</p><ul class="obs">${a.y_van.map(v=>`<li><b>${esc(v.chu_de)}</b>${v.nguon?' · '+esc(v.nguon):''}${v.vi_sao?'<br><span class="note">'+esc(v.vi_sao)+'</span>':''}</li>`).join('')}</ul>${a.tu_khoa_pubmed?`<p><a href="https://pubmed.ncbi.nlm.nih.gov/?term=${encodeURIComponent(a.tu_khoa_pubmed)}" target="_blank" rel="noopener">Tìm trên PubMed: ${esc(a.tu_khoa_pubmed)}</a></p>`:''}`:'')+
  `<h2>Chọn một bản nháp</h2><div class="tabs" role="group" aria-label="Giọng văn">${a.bai_viet.map((p,i)=>`<button type="button" data-pi="${i}" aria-pressed="${i===(cur.postIdx||0)}">${esc(p.giong)}</button>`).join('')}</div><div class="post" id="postPrev"></div>`;
  $('#postPrev').textContent=cur.post;
- const th=cur.card||{t:a.the.tieu_de,l:[0,1,2].map(i=>a.the.dong[i]||'')};cur.card=th;$('#cdT').value=th.t;['cd1','cd2','cd3'].forEach((id,i)=>$('#'+id).value=th.l[i]||'');$('#cardBox').hidden=false;drawCard()}
+ if(!cur.card||!cur.card.items){const th=normThe(a.the),old=cur.card&&cur.card.l?{t:cur.card.t,items:cur.card.l.filter(Boolean)}:{};cur.card=Object.assign({t:th.tieu_de,h:th.noi_bat,s:th.dong_phu,items:th.tom_tat,q:th.trich_dan,c1:th.chu_anh[0]||'',c2:th.chu_anh[1]||'',r:LS.get('cb-chucdanh','')},old)}fillCard();$('#cardBox').hidden=false;drawCard()}
 $('#aiOut').addEventListener('click',e=>{const b=e.target.closest('[data-pi]');if(!b)return;cur.postIdx=+b.dataset.pi;cur.post=compose(cur.ai.bai_viet[cur.postIdx]);cur.review=null;save();$$('[data-pi]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#postPrev').textContent=cur.post;renderRail()});
-let tc;['cdT','cd1','cd2','cd3'].forEach(id=>$('#'+id).addEventListener('input',()=>{cur.card={t:$('#cdT').value,l:['cd1','cd2','cd3'].map(i=>$('#'+i).value)};clearTimeout(tc);tc=setTimeout(()=>{save();drawCard()},250)}));
+function normThe(t){t=t&&typeof t==='object'?t:{};const v=x=>String(x||'').trim();return{tieu_de:v(t.tieu_de),noi_bat:v(t.noi_bat),dong_phu:v(t.dong_phu),tom_tat:[].concat(t.tom_tat||t.dong||[]).map(v).filter(Boolean).slice(0,7),trich_dan:v(t.trich_dan),chu_anh:[].concat(t.chu_anh||[]).map(v).slice(0,2)}}
+function cardPair(c){const im=c.images||[];const A=im.find(i=>i.label==='Trước'),B=im.find(i=>i.label==='Sau');return A&&B?[A,B]:im.slice(0,2)}
+function cardData(c){const k=c.card||{};return{t:k.t||'',h:k.h||'',s:k.s||'',items:[].concat(k.items||k.l||[]).map(v=>String(v).trim()).filter(Boolean),q:k.q||'',c1:k.c1||'',c2:k.c2||'',r:k.r||''}}
+function cardText(c){const k=cardData(c);return[k.t,k.h,k.s,...k.items,k.q,k.c1,k.c2].filter(Boolean).join('\n')}
+function fillCard(){const k=cardData(cur);$('#cdT').value=k.t;$('#cdH').value=k.h;$('#cdS').value=k.s;$('#cdL').value=k.items.join('\n');$('#cdQ').value=k.q;$('#cdC1').value=k.c1;$('#cdC2').value=k.c2;$('#cdR').value=k.r;const n=cardPair(cur).length;$('#cdC1w').hidden=n<1;$('#cdC2w').hidden=n<2}
+let tc;['cdT','cdH','cdS','cdL','cdQ','cdC1','cdC2','cdR'].forEach(id=>$('#'+id).addEventListener('input',()=>{const g=i=>$('#'+i).value;cur.card={t:g('cdT'),h:g('cdH'),s:g('cdS'),items:g('cdL').split('\n'),q:g('cdQ'),c1:g('cdC1'),c2:g('cdC2'),r:g('cdR')};LS.set('cb-chucdanh',g('cdR'));if(cur.review){cur.review=null;log(cur,'Sửa thẻ sau khi duyệt → cần duyệt lại');renderRail()}clearTimeout(tc);tc=setTimeout(()=>{save();drawCard()},250)}));
 $('#s5Go').onclick=()=>go(6);
 
-async function cardCanvas(c){await fontsReady();const W=1080,H=1350,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');x.textBaseline='top';
- x.fillStyle='#fff';x.fillRect(0,0,W,H);x.fillStyle='#85CED1';x.fillRect(0,0,W,120);x.fillStyle='#0B2E30';x.font=`600 30px ${FF}`;x.fillText(c.specialty,60,44);x.font=`400 26px ${FF}`;const g='Giáo dục sức khỏe';x.fillText(g,W-60-x.measureText(g).width,48);
- x.fillStyle='#0B2E30';x.font=`800 58px ${FF}`;let y=wrap(x,(c.card&&c.card.t)||c.summary.msg,60,160,W-120,66)+24;
- const imgs=c.images;let A=imgs.find(i=>i.label==='Trước'),B=imgs.find(i=>i.label==='Sau');let pair=A&&B?[A,B]:imgs.slice(0,2);
- const top=Math.max(y,330),bot=980,ih=bot-top;const drawFit=(im,X,Y,w,h)=>{x.fillStyle='#000';x.fillRect(X,Y,w,h);const s=Math.min(w/im.width,h/im.height);const dw=im.width*s,dh=im.height*s;x.drawImage(im,X+(w-dw)/2,Y+(h-dh)/2,dw,dh)};
- const pill=(t,X,Y)=>{x.font=`800 28px ${FF}`;const w=x.measureText(t).width+32;x.fillStyle='#FFFFFF';x.fillRect(X,Y,w,48);x.fillStyle='#0E6E73';x.fillText(t,X+16,Y+8)};
- if(pair.length===2){const w=(W-120-16)/2;for(let i=0;i<2;i++){const im=await loadImg(pair[i].data);drawFit(im,60+i*(w+16),top,w,ih);if(c.scope.ba&&pair[i].label!=='Ca')pill(pair[i].label,60+i*(w+16)+14,top+14)}}
- else if(pair.length===1){const im=await loadImg(pair[0].data);drawFit(im,60,top,W-120,ih);if(c.scope.ba&&pair[0].label!=='Ca')pill(pair[0].label,74,top+14)}
- x.font=`600 20px ${FF}`;x.fillStyle='rgba(255,255,255,.85)';const wm='Đã được người bệnh đồng ý · Ảnh đã ẩn danh';x.fillText(wm,W-60-14-x.measureText(wm).width,bot-34);
- y=bot+36;x.font=`400 34px ${FF}`;for(const l of ((c.card&&c.card.l)||[]).filter(Boolean)){x.fillStyle='#0E6E73';x.fillRect(60,y+14,14,14);x.fillStyle='#0B2E30';y=wrap(x,l,96,y,W-156,44)+14;if(y>1220)break}
- x.fillStyle='#E6F5F6';x.fillRect(0,H-96,W,96);x.fillStyle='#0A5C60';x.font=`600 26px ${FF}`;x.fillText('✓ Đã được người bệnh đồng ý',60,H-62);x.font=`400 24px ${FF}`;const r=`${c.doctor} · ${c.code}`;x.fillText(r,W-60-x.measureText(r).width,H-60);
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+async function cardCanvas(c){await fontsReady();const W=1080,H=1350,M=48,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');x.textBaseline='top';
+ const k=cardData(c),DEEP='#0B4F53',TEAL='#0E6E73',TEAL2='#169CA1',AQUA='#85CED1',INK='#0B2E30',MUTE='#4A6466';
+ const F=(f,wt=400,it='')=>{x.font=`${it}${wt} ${f}px ${FF}`};
+ const L=(t,mw)=>{const out=[];for(const p of String(t||'').split('\n')){let line='';for(const w of p.split(/\s+/).filter(Boolean)){const tt=line?line+' '+w:w;if(x.measureText(tt).width>mw&&line){out.push(line);line=w}else line=tt}if(line)out.push(line)}return out};
+ const clamp=(a,n,mw)=>{if(a.length<=n)return a;a=a.slice(0,n);let l=a[n-1];while(l.includes(' ')&&x.measureText(l+'…').width>mw)l=l.replace(/\s*\S+$/,'');a[n-1]=l+'…';return a};
+ const fit=(t,wt,mx,mn,mw,ml,it='')=>{let f=mx,ls;for(;;f-=2){F(f,wt,it);ls=L(t,mw);if(ls.length<=ml||f<=mn)break}return{f,ls:clamp(ls,ml,mw)}};
+ const grad=(x0,y0,x1,y1,a,b)=>{const g=x.createLinearGradient(x0,y0,x1,y1);g.addColorStop(0,a);g.addColorStop(1,b);return g};
+ const shadow=(fn,a=.13)=>{x.save();x.shadowColor=`rgba(11,79,83,${a})`;x.shadowBlur=26;x.shadowOffsetY=8;fn();x.restore()};
+ /* nền */
+ x.fillStyle=grad(0,0,0,H,'#FFFFFF','#DDF1F2');x.fillRect(0,0,W,H);
+ x.fillStyle='rgba(133,206,209,.18)';rr(x,W-176,40,56,190,14);x.fill();rr(x,W-243,107,190,56,14);x.fill();
+ x.beginPath();x.arc(-40,H*.52,250,0,7);x.fill();x.beginPath();x.arc(W+30,H*.74,170,0,7);x.fill();
+ /* nhãn */
+ F(24,700);const chips=[c.specialty,'Giáo dục sức khỏe'],cw=chips.map(t=>x.measureText(t).width+44);let cx=(W-cw[0]-cw[1]-12)/2;
+ chips.forEach((t,i)=>{rr(x,cx,46,cw[i],46,23);if(!i){x.fillStyle=AQUA;x.fill();x.fillStyle=INK}else{x.fillStyle='rgba(255,255,255,.85)';x.fill();x.strokeStyle=AQUA;x.lineWidth=2;x.stroke();x.fillStyle=TEAL}x.fillText(t,cx+22,57);cx+=cw[i]+12});
+ /* tiêu đề */
+ x.textAlign='center';let y=126;
+ const tt=(k.t||c.summary.msg||'').toLocaleUpperCase('vi');let T=fit(tt,800,64,46,W-2*M-20,2);if(L(tt,W-2*M-20).length>2)T=fit(tt,800,50,38,W-2*M-20,3);const tl=T.f*1.18;x.fillStyle=DEEP;T.ls.forEach((l,i)=>x.fillText(l,W/2,y+i*tl));y+=T.ls.length*tl+12;
+ if(k.h){const P=fit(k.h.toLocaleUpperCase('vi'),800,36,26,W-2*M-90,1),pw=x.measureText(P.ls[0]).width+64,ph=P.f+26;shadow(()=>{rr(x,(W-pw)/2,y,pw,ph,ph/2);x.fillStyle=grad((W-pw)/2,0,(W+pw)/2,0,TEAL,TEAL2);x.fill()},.25);x.fillStyle='#fff';x.fillText(P.ls[0],W/2,y+13);y+=ph+16}
+ if(k.s){const S=fit(k.s,500,27,22,W-2*M-90,2,'italic '),lh=S.f*1.36,bh=S.ls.length*lh+22;rr(x,M+12,y,W-2*M-24,bh,20);x.fillStyle='rgba(255,255,255,.8)';x.fill();x.strokeStyle='#C7E6E7';x.lineWidth=2;x.stroke();x.fillStyle='#2E5557';S.ls.forEach((l,i)=>x.fillText(l,W/2,y+11+i*lh));y+=bh+22}else y+=10;
+ /* chân thẻ */
+ F(20);x.fillStyle=MUTE;x.fillText('Nội dung giáo dục sức khỏe, không thay thế việc khám và tư vấn trực tiếp.',W/2,H-48);x.textAlign='left';
+ const fy=H-64-112;shadow(()=>{rr(x,M,fy,W-2*M,112,24);x.fillStyle='#fff';x.fill()});
+ x.beginPath();x.arc(M+62,fy+56,36,0,7);x.fillStyle=grad(0,fy+20,0,fy+92,TEAL,TEAL2);x.fill();x.fillStyle='#fff';rr(x,M+56,fy+38,12,36,3);x.fill();rr(x,M+44,fy+50,36,12,3);x.fill();
+ const one=(t,mw)=>clamp(L(t,mw),1,mw)[0]||'';F(24,700);let rw=x.measureText('✓ Đã được người bệnh đồng ý').width;F(22);rw=Math.max(rw,x.measureText('Ảnh đã ẩn danh · '+c.code).width);const nw=W-2*M-118-28-rw-24;
+ F(30,800);x.fillStyle=INK;x.fillText(one(c.doctor,nw),M+118,fy+(k.r?20:38));if(k.r){let rf=23;for(;rf>18;rf--){F(rf);if(x.measureText(k.r).width<=nw)break}x.fillStyle=MUTE;x.fillText(one(k.r,nw),M+118,fy+64)}
+ x.textAlign='right';F(24,700);x.fillStyle=TEAL;x.fillText('✓ Đã được người bệnh đồng ý',W-M-28,fy+24);F(22);x.fillStyle=MUTE;x.fillText('Ảnh đã ẩn danh · '+c.code,W-M-28,fy+64);x.textAlign='left';
+ /* trích dẫn */
+ let bot=fy-24;
+ if(k.q){const Q=fit(k.q,500,28,22,W-2*M-150,3,'italic '),lh=Q.f*1.42,qh=Q.ls.length*lh+44,qy=bot-qh;shadow(()=>{rr(x,M,qy,W-2*M,qh,24);x.fillStyle=grad(M,0,W-M,0,DEEP,TEAL);x.fill()},.2);
+  F(130,800);x.fillStyle=AQUA;x.fillText('“',M+24,qy-8);F(Q.f,500,'italic ');x.fillStyle='#fff';Q.ls.forEach((l,i)=>x.fillText(l,M+108,qy+22+i*lh));bot=qy-24}
+ /* thân: ảnh + tóm tắt */
+ const top=y,bh=Math.max(bot-top,160),pair=cardPair(c),hasSum=k.items.length>0,imgW=pair.length?(hasSum?500:W-2*M):0,sumX=pair.length?M+imgW+24:M,sumW=W-M-sumX;
+ const anyCap=!!(k.c1||k.c2),capR=anyCap?24:0;
+ for(let i=0;i<pair.length;i++){const n=pair.length,gap=anyCap?40:20,side=!hasSum&&n===2;let X,Y,w,h;
+  if(side){w=(imgW-gap)/2;h=bh-capR;X=M+i*(w+gap);Y=top}else{w=imgW;h=(bh-capR-gap*(n-1))/n;X=M;Y=top+i*(h+gap)}
+  const im=await loadImg(pair[i].data);shadow(()=>{rr(x,X,Y,w,h,22);x.fillStyle='#061A1C';x.fill()},.22);
+  x.save();rr(x,X,Y,w,h,22);x.clip();const sc=Math.min(w/im.width,h/im.height),dw=im.width*sc,dh=im.height*sc;x.drawImage(im,X+(w-dw)/2,Y+(h-dh)/2,dw,dh);x.restore();
+  rr(x,X+1.5,Y+1.5,w-3,h-3,21);x.strokeStyle='rgba(133,206,209,.85)';x.lineWidth=3;x.stroke();
+  if(c.scope.ba&&pair[i].label&&pair[i].label!=='Ca'){F(22,800);const t=pair[i].label.toLocaleUpperCase('vi'),tw=x.measureText(t).width+32;rr(x,X+16,Y+16,tw,40,20);x.fillStyle='#fff';x.fill();x.fillStyle=TEAL;x.fillText(t,X+32,Y+26)}
+  const cap=i?k.c2:k.c1;if(cap){F(24,700);const t=one(cap,w-72),tw=x.measureText(t).width+44;shadow(()=>{rr(x,X+(w-tw)/2,Y+h-24,tw,46,23);x.fillStyle=grad(0,Y+h-24,0,Y+h+22,TEAL2,TEAL);x.fill()},.25);rr(x,X+(w-tw)/2,Y+h-24,tw,46,23);x.strokeStyle='#fff';x.lineWidth=2.5;x.stroke();x.fillStyle='#fff';x.textAlign='center';x.fillText(t,X+w/2,Y+h-13);x.textAlign='left'}}
+ if(hasSum){shadow(()=>{rr(x,sumX,top,sumW,bh,24);x.fillStyle='#fff';x.fill()});x.save();rr(x,sumX,top,sumW,bh,24);x.clip();x.fillStyle=grad(sumX,0,sumX+sumW,0,DEEP,TEAL);x.fillRect(sumX,top,sumW,76);x.restore();
+  const ix=sumX+28,iy=top+18;x.strokeStyle='#fff';x.lineWidth=3;rr(x,ix,iy+5,30,36,5);x.stroke();rr(x,ix+8,iy,14,10,3);x.fillStyle='#fff';x.fill();x.fillRect(ix+13,iy+15,4,18);x.fillRect(ix+6,iy+22,18,4);
+  F(28,800);x.fillText('TÓM TẮT CA BỆNH',ix+50,top+23);
+  const iTop=top+76+24,iH=bh-76-48,tx=sumX+80,tw=sumW-80-28;let f=30,rows,tot;
+  for(;;f--){F(f,500);rows=null;rows=k.items.map(t=>L(t,tw));tot=rows.reduce((a,r)=>a+r.length*f*1.32,0)+(rows.length-1)*f;if(tot<=iH||f<=18)break}
+  const lh=f*1.32,gp=f+(tot<iH&&rows.length>1?Math.min((iH-tot)/(rows.length-1),36):0);let yy=iTop;
+  for(const [i,r] of rows.entries()){if(yy+lh>iTop+iH+4)break;const cy=yy+lh/2;x.beginPath();x.arc(sumX+46,cy,16,0,7);x.fillStyle=AQUA;x.fill();x.beginPath();x.moveTo(sumX+38,cy);x.lineTo(sumX+44,cy+6);x.lineTo(sumX+55,cy-6);x.strokeStyle=DEEP;x.lineWidth=3.5;x.lineCap='round';x.lineJoin='round';x.stroke();
+   F(f,500);x.fillStyle=INK;for(const l of r){if(yy+lh>iTop+iH+4)break;x.fillText(l,tx,yy+f*.14);yy+=lh}
+   if(i<rows.length-1){x.save();x.setLineDash([6,6]);x.strokeStyle='#CDE6E7';x.lineWidth=2;x.beginPath();x.moveTo(tx,yy+gp/2);x.lineTo(sumX+sumW-28,yy+gp/2);x.stroke();x.restore();yy+=gp}}}
  return cv}
 async function drawCard(){try{const cv=await cardCanvas(cur);$('#cardImg').src=cv.toDataURL('image/jpeg',.9)}catch(e){}}
 
@@ -653,8 +703,8 @@ async function drawCard(){try{const cv=await cardCanvas(cur);$('#cardImg').src=c
 function r6(){const sc=cur.scope;$('#rvText').value=cur.review?cur.review.text:cur.post;$('#rvCh').innerHTML=sc.channels.map(c=>`<option${cur.review&&cur.review.channel===c?' selected':''}>${esc(c)}</option>`).join('');
  $('#rvExp').innerHTML=expired(cur)?'<div class="warnbox">Đồng ý đã hết hạn: không được đăng.</div>':`<p class="note">Đồng ý còn hiệu lực ${sc.expiresAt?'đến '+fmtD(sc.expiresAt):'đến khi người bệnh rút lại'}.</p>`;
  ['rv1','rv2','rv3'].forEach(id=>$('#'+id).checked=!!cur.review);scan6();showDone()}
-function scan6(){const t=$('#rvText').value;const ad=scan(t,AD),id=scan(t,ID);
- $('#rvScan').innerHTML=(ad.length?`<div class="warnbox"><b>Giọng quảng cáo, phải sửa trước khi duyệt:</b><ul class="obs">${hitsHtml(ad)}</ul></div>`:'<div class="okbox">Không thấy cụm từ quảng cáo.</div>')+(id.length?`<div class="warnbox"><b>Có thể lộ danh tính, hãy kiểm tra:</b><ul class="obs">${hitsHtml(id)}</ul></div>`:'');
+function scan6(){const t=$('#rvText').value,all=t+'\n'+cardText(cur);const ad=scan(all,AD),id=scan(all,ID);
+ $('#rvScan').innerHTML=(ad.length?`<div class="warnbox"><b>Giọng quảng cáo (bài viết hoặc thẻ), phải sửa trước khi duyệt:</b><ul class="obs">${hitsHtml(ad)}</ul></div>`:'<div class="okbox">Không thấy cụm từ quảng cáo.</div>')+(id.length?`<div class="warnbox"><b>Có thể lộ danh tính, hãy kiểm tra:</b><ul class="obs">${hitsHtml(id)}</ul></div>`:'');
  $('#rvOk').disabled=!!cur.review||ad.length>0||expired(cur)||!['rv1','rv2','rv3'].every(i=>$('#'+i).checked)||!t.trim()}
 $('#rvText').addEventListener('input',()=>{if(cur.review){cur.review=null;log(cur,'Sửa bài sau khi duyệt → cần duyệt lại');save();renderRail();showDone();['rv1','rv2','rv3'].forEach(id=>$('#'+id).checked=false)}scan6()});
 ['rv1','rv2','rv3'].forEach(id=>$('#'+id).addEventListener('change',scan6));
