@@ -64,6 +64,8 @@ Cần: một tài khoản Google và máy tính để cài lần đầu.
 
 Dán đè các file mới vào Apps Script, rồi vào **Deploy > Manage deployments > ✏️ > Version: New version > Deploy**. Link `/exec` giữ nguyên, dữ liệu giữ nguyên. Tab và cột mới được tự thêm.
 
+Xem bản mới có gì và cần dán lại file nào trong [`CHANGELOG.md`](CHANGELOG.md).
+
 ## Dữ liệu và bảo mật
 
 - Số điện thoại, đơn hàng, doanh thu **chỉ nằm trong Google Sheet của bạn**. Repo này không chứa dữ liệu của quán nào.
@@ -90,6 +92,7 @@ Dán đè các file mới vào Apps Script, rồi vào **Deploy > Manage deploym
 | `apps-script/Code.gs` | Phần xử lý dữ liệu trong Google Sheet |
 | `apps-script/CanhBao.gs` | Tab cảnh báo và email báo cáo hằng ngày |
 | `Mau-Google-Sheet.xlsx` | File Google Sheet mẫu, menu ví dụ |
+| `CHANGELOG.md` | Nhật ký cập nhật: mỗi bản mới có gì |
 | `docs/` | Ảnh chụp màn hình |
 
 ## Giấy phép

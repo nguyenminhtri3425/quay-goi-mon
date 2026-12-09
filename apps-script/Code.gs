@@ -41,7 +41,7 @@ const TOP_DEFAULT = [
 ];
 
 function doGet() {
-  try { ensureSetup_(); } catch (e) {} // mở link /exec là tự tạo tab, cột và mã bí mật còn thiếu
+  try { ensureSetup_(); markSetup_(); } catch (e) {} // mở link /exec là tự tạo tab, cột và mã bí mật còn thiếu
   return HtmlService.createHtmlOutputFromFile('Index')
     .setTitle('Quầy gọi món')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
@@ -75,20 +75,46 @@ function doPost(e) {
 
 function callApi_(fn, args, key) {
   if (!Object.prototype.hasOwnProperty.call(API, fn)) throw new Error('Không có chức năng ' + fn);
-  ensureSetup_();
-  const secret = settings_().secret;
+  // Chỉ kiểm tra tab/cột khi chưa kiểm tra hoặc khi code đổi phiên bản: đỡ đọc Sheet mỗi lần gọi
+  if (!setupDone_()) { ensureSetup_(); markSetup_(); }
+  let secret = settings_().secret;
+  if (!secret) { ensureSetup_(); secret = settings_().secret; } // mã vừa bị xoá ở CaiDat: tạo mã mới
   if (!secret || String(key || '').trim() !== secret) throw new Error('SAI_MA: Sai mã bí mật. Xem mã ở tab CaiDat trong Google Sheet.');
-  return API[fn].apply(null, Array.isArray(args) ? args : []);
+  try {
+    return API[fn].apply(null, Array.isArray(args) ? args : []);
+  } catch (e) {
+    if (/Không tìm thấy tab/.test(String(e && e.message))) resetSetup_(); // lần sau kiểm tra lại
+    throw e;
+  }
+}
+
+/* ---- Ghi nhớ để chạy nhanh ---- */
+const CFG_CACHE = 'qgm_cfg', SETUP_PROP = 'qgm_setup';
+let SS_ = null, TZ_ = null, CFG_ = null, SETUP_KEY_ = null;
+function setupKey_() { // đổi khi code thêm tab/cột/mục cài đặt mới
+  if (!SETUP_KEY_) SETUP_KEY_ = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5,
+    JSON.stringify([DON_HEAD, CFG_ROWS, TOP_DEFAULT, DON_COLS]), Utilities.Charset.UTF_8));
+  return SETUP_KEY_;
+}
+function setupDone_() { return PropertiesService.getScriptProperties().getProperty(SETUP_PROP) === setupKey_(); }
+function markSetup_() { PropertiesService.getScriptProperties().setProperty(SETUP_PROP, setupKey_()); }
+function resetSetup_() { try { PropertiesService.getScriptProperties().deleteProperty(SETUP_PROP); } catch (e) {} }
+function clearCfgCache_() { CFG_ = null; try { CacheService.getScriptCache().remove(CFG_CACHE); } catch (e) {} }
+
+/** Sửa tab CaiDat thì xoá bản nhớ tạm để trang order thấy ngay giá trị mới. */
+function onEdit(e) {
+  try { if (e && e.range && e.range.getSheet().getName() === SHEET_CFG) CacheService.getScriptCache().remove(CFG_CACHE); } catch (x) {}
 }
 
 /* ================= Tiện ích ================= */
 
 function ss_() {
-  const s = SpreadsheetApp.getActiveSpreadsheet();
+  if (SS_) return SS_;
+  const s = SS_ = SpreadsheetApp.getActiveSpreadsheet();
   if (!s) throw new Error('Code chưa gắn với file Google Sheet. Mở file Sheet > Extensions > Apps Script rồi dán code ở đó.');
   return s;
 }
-function tz_() { return ss_().getSpreadsheetTimeZone(); }
+function tz_() { return TZ_ || (TZ_ = ss_().getSpreadsheetTimeZone()); }
 function sheet_(name) {
   const s = ss_();
   const sh = s.getSheetByName(name) || s.getSheets().find(x => x.getName().trim().toLowerCase() === name.toLowerCase());
@@ -157,9 +183,19 @@ function ensureSetup_() {
     d.getRange(1, 1, 1, DON_COLS + 1).setValues([DON_HEAD.concat(['Xoá lúc'])]).setFontWeight('bold');
     d.hideSheet();
   }
+  clearCfgCache_();
 }
 
 function settings_() {
+  if (CFG_) return CFG_;
+  const cache = CacheService.getScriptCache();
+  const hit = cache.get(CFG_CACHE);
+  if (hit) { try { return CFG_ = JSON.parse(hit); } catch (e) {} }
+  CFG_ = readSettings_();
+  try { cache.put(CFG_CACHE, JSON.stringify(CFG_), 120); } catch (e) {} // nhớ 2 phút
+  return CFG_;
+}
+function readSettings_() {
   const vals = sheet_(SHEET_CFG).getDataRange().getValues();
   const get = label => { const r = vals.find(v => String(v[0]).trim() === label); return r ? r[1] : ''; };
   const g = label => String(get(label)).trim();
@@ -252,7 +288,6 @@ function loyalty_(sdt, lines, menuAll, cfg) {
 /* ================= Gọi từ giao diện ================= */
 
 function getInit_() {
-  ensureSetup_();
   const cfg = settings_();
   return {
     menu: getMenu_(), toppings: getToppings_(),
